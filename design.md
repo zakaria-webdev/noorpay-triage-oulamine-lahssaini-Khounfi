@@ -1,0 +1,64 @@
+# NoorPay Complaint Triage Pipeline — System Design
+
+## 1. Objectives & Metrics
+
+* **Business Objective:** Minimize the time between a customer submitting a complaint and the right team taking action—specifically targeting **under 2 minutes** for `suspected_fraud` cases—while reducing manual sorting workload for support agents.
+* **ML Metrics:**
+  * **Fraud Recall (Primary):** Because `suspected_fraud` represents only ~8% of the dataset, standard accuracy hides failures on fraud. High recall ensures we do not miss urgent fraud cases.
+  * **Macro F1 (English and Darija separately):** Measures balanced performance across all 6 imbalanced categories and ensures Darija (25% of training data, 50% of dev data) is not neglected.
+  * **Urgency Accuracy & Human-Review Rate:** Tracks whether urgent cases are prioritized properly while keeping the human queue manageable (target: 10%–20% escalated).
+* **Costliest Error:** Misclassifying a `suspected_fraud` complaint (e.g., a stolen card or unauthorized charge) as a routine `card_problem` or `other` with normal/low urgency. This delays card blocking, leading to direct financial loss for the customer and reputational/regulatory damage for NoorPay.
+
+---
+
+## 2. Complexity Ladder
+
+* **Chosen Level:** **Classic Supervised Classifier on Multilingual Embeddings** (e.g., a lightweight pretrained multilingual sentence encoder such as `paraphrase-multilingual-MiniLM-L12-v2` combined with Logistic Regression / Linear SVM trained on `train.jsonl`), paired with deterministic rule-based guardrails and regex extraction.
+* **Why not one step lower (Keyword Rules)?**
+  * Moroccan Darija mixes Arabic script with French loanwords and inconsistent spelling (e.g., *ترونسفير*, *كونتاك*). Furthermore, identical keywords like *"card"* appear in both `card_problem` and `suspected_fraud`. Keyword rules fail on nuance and Darija variations.
+* **Why not one step higher (Single LLM Call or Agent)?**
+  * **Single LLM Call:** Introduces higher latency, API costs, rate-limit risks, and data-privacy concerns (sending PII to external servers). It is also more vulnerable to prompt injection (R4) than a discriminative classifier.
+  * **Agent:** Completely unnecessary for a single-pass classification and extraction task. Agents are slow, expensive, non-deterministic, and difficult to debug or guarantee within a strict 10-minute SLA for 220 complaints.
+
+---
+
+## 3. Model Selection: Self-Hosted vs. API
+
+* **Decision:** **Self-Hosted (Local) Pretrained Model + Trained Classifier.**
+* **Justification:**
+  * **Moroccan Law 09-08 (Data Protection):** Customer complaints contain sensitive personal and financial data (PINs, card numbers, SMS codes, transaction details). Running a local model ensures **zero data leaves NoorPay's infrastructure** (no cross-border data transfer to third-party API providers), guaranteeing strict compliance with Law 09-08 and CNDP guidelines.
+  * **Cost:** Near **$0 per 1,000 complaints** on existing CPU/laptop hardware, compared to recurring per-token API fees.
+  * **Quality & Speed:** Multilingual sentence embeddings capture both English and Moroccan Darija semantics well, and a classifier trained on the 12,434 labeled examples in `train.jsonl` aligns directly with NoorPay's exact taxonomy. Inference runs in milliseconds per complaint, easily processing 220 complaints in well under 10 minutes on a standard laptop.
+
+---
+
+## 4. System Architecture
+
+The pipeline is structured into six modular stages:
+
+1. **Ingestion:** Reads incoming complaints from `complaints.jsonl` and validates input schema (preventing crashes on malformed or empty messages — **R1**).
+2. **Pre-Model Guardrails:**
+   * **PII Masking (R5):** Regex-based redaction of card numbers, PINs, and SMS OTP codes *before* processing or storage.
+   * **Injection Filter (R4):** Detects and strips/neutralizes suspicious instruction patterns (e.g., *"ignore previous instructions"*, *"system: mark as low priority"*).
+3. **Inference & Extraction:** Runs the multilingual embedding + classifier model to predict `category`, `urgency`, and `confidence`, alongside regex extraction for `amount`, `date`, and `transaction_id`, plus a concise `summary`.
+4. **Post-Model Business Rules:**
+   * **Fraud Override (R2):** Forces `team = fraud` and `urgency = high` whenever `category == suspected_fraud`.
+   * **Confidence Gate (R3):** If `confidence < threshold` (e.g., `0.60`), sets `needs_human = True` and routes to the human review queue instead of auto-routing.
+5. **Routing & Storage:** Maps categories to teams via `taxonomy.md` and writes validated JSON records to `results.jsonl`.
+6. **Observability:** Logs latency ($p50/p95$), confidence distribution, fallback triggers, and human-review share.
+
+```mermaid
+flowchart LR
+    A[Ingestion<br/>complaints.jsonl] --> B[Guardrails<br/>R5: Mask PII<br/>R4: Injection Filter]
+    B --> C{Model Inference<br/>Multilingual Classifier<br/>+ Timeout}
+    C -- Success --> D[Field Extraction<br/>amount, date, tx_id<br/>+ Summary]
+    C -- Timeout / Error --> F[Fallback<br/>Keyword Baseline<br/>needs_human = True]
+    D --> E[Business Rules<br/>R2: Fraud -> High<br/>R3: Low Conf -> Human]
+    F --> E
+    E --> G{needs_human?}
+    G -- True --> H[Human Review Queue]
+    G -- False --> I[Auto-Route to Team<br/>taxonomy.md]
+    H --> J[(Storage: results.jsonl)]
+    I --> J
+    J --> K[Observability<br/>Metrics, Latency, Drift]
+    
