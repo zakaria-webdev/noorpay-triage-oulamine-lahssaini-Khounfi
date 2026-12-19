@@ -1,0 +1,131 @@
+{
+  "n": 601,
+  "all": {
+    "n": 601,
+    "accuracy": 0.734,
+    "macro_f1": 0.719,
+    "f1_per_category": {
+      "transfer_problem": 0.762,
+      "card_problem": 0.828,
+      "fee_dispute": 0.794,
+      "account_access": 0.734,
+      "suspected_fraud": 0.722,
+      "other": 0.475
+    },
+    "recall_per_category": {
+      "transfer_problem": 0.723,
+      "card_problem": 0.804,
+      "fee_dispute": 0.752,
+      "account_access": 0.592,
+      "suspected_fraud": 0.745,
+      "other": 0.644
+    },
+    "fraud_recall": 0.745,
+    "fraud_recall_high_urgency": 0.745,
+    "urgency_accuracy": 0.559,
+    "team_accuracy": 0.734,
+    "share_sent_to_human": 0.146
+  },
+  "en": {
+    "n": 300,
+    "accuracy": 0.797,
+    "macro_f1": 0.778,
+    "f1_per_category": {
+      "transfer_problem": 0.846,
+      "card_problem": 0.812,
+      "fee_dispute": 0.911,
+      "account_access": 0.8,
+      "suspected_fraud": 0.735,
+      "other": 0.565
+    },
+    "recall_per_category": {
+      "transfer_problem": 0.84,
+      "card_problem": 0.779,
+      "fee_dispute": 0.895,
+      "account_access": 0.696,
+      "suspected_fraud": 0.75,
+      "other": 0.686
+    },
+    "fraud_recall": 0.75,
+    "fraud_recall_high_urgency": 0.75,
+    "urgency_accuracy": 0.617,
+    "team_accuracy": 0.797,
+    "share_sent_to_human": 0.11
+  },
+  "darija": {
+    "n": 301,
+    "accuracy": 0.671,
+    "macro_f1": 0.656,
+    "f1_per_category": {
+      "transfer_problem": 0.667,
+      "card_problem": 0.842,
+      "fee_dispute": 0.644,
+      "account_access": 0.667,
+      "suspected_fraud": 0.708,
+      "other": 0.407
+    },
+    "recall_per_category": {
+      "transfer_problem": 0.603,
+      "card_problem": 0.828,
+      "fee_dispute": 0.583,
+      "account_access": 0.5,
+      "suspected_fraud": 0.739,
+      "other": 0.605
+    },
+    "fraud_recall": 0.739,
+    "fraud_recall_high_urgency": 0.739,
+    "urgency_accuracy": 0.502,
+    "team_accuracy": 0.671,
+    "share_sent_to_human": 0.183
+  },
+  "confusion_true_rows_pred_cols": {
+    "transfer_problem": {
+      "transfer_problem": 107,
+      "card_problem": 3,
+      "fee_dispute": 5,
+      "account_access": 0,
+      "suspected_fraud": 3,
+      "other": 30
+    },
+    "card_problem": {
+      "transfer_problem": 12,
+      "card_problem": 144,
+      "fee_dispute": 5,
+      "account_access": 1,
+      "suspected_fraud": 5,
+      "other": 12
+    },
+    "fee_dispute": {
+      "transfer_problem": 5,
+      "card_problem": 3,
+      "fee_dispute": 79,
+      "account_access": 0,
+      "suspected_fraud": 2,
+      "other": 16
+    },
+    "account_access": {
+      "transfer_problem": 2,
+      "card_problem": 0,
+      "fee_dispute": 0,
+      "account_access": 29,
+      "suspected_fraud": 2,
+      "other": 16
+    },
+    "suspected_fraud": {
+      "transfer_problem": 1,
+      "card_problem": 5,
+      "fee_dispute": 2,
+      "account_access": 0,
+      "suspected_fraud": 35,
+      "other": 4
+    },
+    "other": {
+      "transfer_problem": 6,
+      "card_problem": 14,
+      "fee_dispute": 3,
+      "account_access": 0,
+      "suspected_fraud": 3,
+      "other": 47
+    }
+  }
+}

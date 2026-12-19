@@ -1,7 +1,7 @@
 # NoorPay complaint data analysis
 
 
-Card and transfer problems account for **54.2%** of training complaints. Suspected fraud accounts for **7.9%**. Darija rises from **22.8%** of training messages to **50.1%** of development messages. These differences make fraud recall and separate language scores essential for evaluation.
+Card and transfer problems account for **54%** of training complaints. Suspected fraud accounts for **8%**. Darija rises from **23%** of training messages to **50%** of development messages. These differences make fraud recall and separate language scores essential for evaluation.
 
 
 ## Category and language counts
