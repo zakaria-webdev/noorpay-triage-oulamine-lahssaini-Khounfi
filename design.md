@@ -91,6 +91,53 @@ flowchart LR
 * **Expected Data Drift:**
   * **New Products or Scam Patterns:** If NoorPay launches a new feature (e.g., QR payments, instant loans) or a new fraud scheme appears, customers will use new vocabulary (especially in Darija) that was not in `train.jsonl`.
   * **Detection & Action:** Because true labels are not immediately available in production, a sustained drop in average model confidence—causing the `needs_human` rate to rise above **25%**—will serve as an early drift alert to collect newly reviewed human labels and retrain the classifier.
+---
+    ## 5. Serving Strategy
 
-    
+- **Decision:** Batch Processing.
+- **Justification:** NoorPay processes customer complaints from a JSONL file. Batch processing allows the system to handle multiple complaints efficiently without requiring real-time interaction.
+- **Performance Requirement:** The system must process 220 complaints in less than 10 minutes.
+- **Optimization:** The multilingual encoder and trained classifier will be loaded once to avoid unnecessary initialization for each complaint.
+- **Fraud Priority:** In a future production environment, suspected fraud complaints should reach the fraud team or priority human-review queue within two minutes of submission.
+
+## 6. Failure and Fallback Strategy
+
+The system must continue operating even when individual components fail.
+
+| Failure | Fallback Strategy |
+|---|---|
+| Invalid or empty input | Handle the exception, generate a valid record and request human review. |
+| Model unavailable | Activate the keyword-based baseline. |
+| Model timeout | Stop the failed inference and activate the fallback. |
+| Low-confidence prediction | Set `needs_human = True` and request human review. |
+| Missing extracted information | Return `null` instead of generating incorrect information. |
+| Sensitive information detected | Mask the information before storing results. |
+
+Every fallback prediction must pass through field extraction, business rules and final output validation.
+
+This strategy ensures reliability, reduces incorrect automatic decisions and prevents a single failed complaint from stopping the entire batch.
+
+## 7. Monitoring Strategy
+
+The system will monitor classification performance, operational efficiency and security.
+
+| Metric | Purpose |
+|---|---|
+| Fraud Recall | Detect missed suspected fraud complaints. |
+| Macro F1 (English and Darija) | Evaluate classification performance separately for both languages. |
+| Urgency Accuracy | Verify that complaints receive the correct priority. |
+| Human-Review Rate | Monitor the workload of human reviewers. |
+| Latency p50/p95 | Monitor typical and slower complaint processing times. |
+| Fallback Rate | Measure how frequently the main model fails. |
+| Confidence Distribution | Identify changes in prediction confidence. |
+| Masking Violations | Detect sensitive information leaks. |
+| Cost per 1,000 Complaints | Monitor computational efficiency. |
+
+### Expected Data Drift
+
+NoorPay may introduce new financial services, causing customers to use new vocabulary and complaint patterns. Moroccan Darija may also contain new expressions, spelling variations and French loanwords.
+
+To manage drift, we will monitor changes in complaint distributions and classification performance, review uncertain cases and retrain the classifier on approved labeled data when necessary.
+
+Monitoring logs must not contain unmasked sensitive customer information.
     
