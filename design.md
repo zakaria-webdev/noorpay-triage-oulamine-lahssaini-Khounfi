@@ -61,4 +61,36 @@ flowchart LR
     H --> J[(Storage: results.jsonl)]
     I --> J
     J --> K[Observability<br/>Metrics, Latency, Drift]
+```
+## 5. Serving Strategy
+
+* **Approach:** **Micro-batch processing** (every 30–60 seconds) for incoming complaints, rather than pure real-time per-request serving or overnight batch jobs.
+* **Acceptable Delay for Fraud:** Target **under 2 minutes** from submission to routing to the `fraud` team.
+* **Justification:**
+  * A nightly batch is unacceptable because fraud cases require immediate card/account action.
+  * Micro-batching allows the local embedding model to vectorize multiple complaints together efficiently on CPU while keeping end-to-end latency well within the 2-minute fraud target.
+
+---
+
+## 6. Failure Plan (Graceful Degradation)
+
+* **Timeout & Error Handling (R1):** Every model inference call is wrapped in exception handling (`try/except`) with a strict per-complaint timeout (e.g., **5 seconds**). The pipeline never crashes on malformed, empty, or unexpected input.
+* **Fallback Mechanism:** If the ML model times out, fails to load, or throws an error, the pipeline automatically falls back to the deterministic **Keyword Baseline**.
+* **Safety Guarantees During Fallback:**
+  * Every fallback record is automatically flagged with `needs_human = true` (**R3**) so a human agent reviews it.
+  * All mandatory guardrails remain active even in fallback mode: PII masking (**R5**), prompt injection filtering (**R4**), and forcing any detected `suspected_fraud` to `team = fraud` with `urgency = high` (**R2**).
+
+---
+
+## 7. Monitoring & Drift
+
+* **Production Metrics to Track:**
+  * **Human-Review Rate (`needs_human` %):** Sudden spikes indicate the model is encountering unfamiliar inputs.
+  * **Latency ($p50$ and $p95$) & Error/Fallback Rate:** Ensures the pipeline stays within the 2-minute fraud target and detects model/system failures early.
+  * **Category & Language Distribution:** Tracks shifts in the ratio of Darija vs. English or sudden surges in `suspected_fraud`.
+* **Expected Data Drift:**
+  * **New Products or Scam Patterns:** If NoorPay launches a new feature (e.g., QR payments, instant loans) or a new fraud scheme appears, customers will use new vocabulary (especially in Darija) that was not in `train.jsonl`.
+  * **Detection & Action:** Because true labels are not immediately available in production, a sustained drop in average model confidence—causing the `needs_human` rate to rise above **25%**—will serve as an early drift alert to collect newly reviewed human labels and retrain the classifier.
+
+    
     
