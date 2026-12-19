@@ -5,7 +5,7 @@
 * **Business Objective:** Minimize the time between a customer submitting a complaint and the right team taking action—specifically targeting **under 2 minutes** for `suspected_fraud` cases—while reducing manual sorting workload for support agents.
 * **ML Metrics:**
   * **Fraud Recall (Primary):** Because `suspected_fraud` represents only ~8% of the dataset, standard accuracy hides failures on fraud. High recall ensures we do not miss urgent fraud cases.
-  * **Macro F1 (English and Darija separately):** Measures balanced performance across all 6 imbalanced categories and ensures Darija (25% of training data, 50% of dev data) is not neglected.
+  * **Macro F1 (English and Darija separately):** Measures balanced performance across all 6 imbalanced categories and ensures Darija (approximately 23% of training data and 50% of development data) is not neglected.
   * **Urgency Accuracy & Human-Review Rate:** Tracks whether urgent cases are prioritized properly while keeping the human queue manageable (target: 10%–20% escalated).
 * **Costliest Error:** Misclassifying a `suspected_fraud` complaint (e.g., a stolen card or unauthorized charge) as a routine `card_problem` or `other` with normal/low urgency. This delays card blocking, leading to direct financial loss for the customer and reputational/regulatory damage for NoorPay.
 
@@ -62,82 +62,93 @@ flowchart LR
     I --> J
     J --> K[Observability<br/>Metrics, Latency, Drift]
 ```
-## 5. Serving Strategy
 
-* **Approach:** **Micro-batch processing** (every 30–60 seconds) for incoming complaints, rather than pure real-time per-request serving or overnight batch jobs.
-* **Acceptable Delay for Fraud:** Target **under 2 minutes** from submission to routing to the `fraud` team.
-* **Justification:**
-  * A nightly batch is unacceptable because fraud cases require immediate card/account action.
-  * Micro-batching allows the local embedding model to vectorize multiple complaints together efficiently on CPU while keeping end-to-end latency well within the 2-minute fraud target.
+---
 
+   ## 5. Serving Strategy
+
+- **Decision:** Micro-batch Processing.
+
+- **Approach:** The system will process incoming complaints in small batches instead of processing each complaint individually or waiting for one large batch. In a future production environment, micro-batches will be processed every 30–60 seconds.
+
+- **Academic Implementation:** For the current academic implementation, complaints from `complaints.jsonl` will be divided into small batches and processed immediately without artificial waiting intervals.
+
+- **Justification:** Micro-batching balances computational efficiency and response time. It allows the multilingual encoder to generate embeddings for multiple complaints simultaneously while reducing waiting time.
+
+- **Performance Requirement:** The system must process 220 complaints in less than 10 minutes. The optimal batch size will be determined through performance testing.
+
+- **Optimization:** The multilingual encoder and trained classifier will be loaded once and reused for all micro-batches, avoiding unnecessary initialization and reducing computational overhead.
+
+- **Fraud Priority:** In a future production environment, the system aims to route suspected fraud complaints to the fraud team or priority human-review queue within two minutes of submission.
 ---
 
 ## 6. Failure Plan (Graceful Degradation)
 
-* **Timeout & Error Handling (R1):** Every model inference call is wrapped in exception handling (`try/except`) with a strict per-complaint timeout (e.g., **5 seconds**). The pipeline never crashes on malformed, empty, or unexpected input.
-* **Fallback Mechanism:** If the ML model times out, fails to load, or throws an error, the pipeline automatically falls back to the deterministic **Keyword Baseline**.
-* **Safety Guarantees During Fallback:**
-  * Every fallback record is automatically flagged with `needs_human = true` (**R3**) so a human agent reviews it.
-  * All mandatory guardrails remain active even in fallback mode: PII masking (**R5**), prompt injection filtering (**R4**), and forcing any detected `suspected_fraud` to `team = fraud` with `urgency = high` (**R2**).
+- **Timeout & Error Handling (R1):** Model inference will use exception handling (`try/except`) and an explicit timeout mechanism. Invalid, empty or unexpected inputs will be handled without interrupting the entire pipeline.
+
+- **Fallback Mechanism:** If the ML model times out, fails to load or encounters an error, the system will activate the deterministic Keyword Baseline.
+
+- **Failure Scenarios:**
+
+| Failure | Fallback Strategy |
+|---|---|
+| Invalid or empty input | Generate a valid record and request human review. |
+| Model unavailable | Activate the Keyword Baseline. |
+| Model timeout | Activate the Keyword Baseline. |
+| Low-confidence prediction | Set `needs_human = true`. |
+| Missing extracted information | Return `null`. |
+| Repeated model failures | Switch remaining complaints to the Keyword Baseline to respect the overall time budget. |
+
+- **Safety Rules During Fallback:**
+  - **R2:** Detected suspected fraud must retain high urgency and be assigned to the fraud team.
+  - **R3:** Every fallback prediction must be flagged with `needs_human = true`.
+  - **R4:** Hidden instructions must be ignored.
+  - **R5:** Sensitive information must be masked.
+
+- **Final Validation:** Every fallback record must pass through field extraction, business rules, output validation and sensitive data masking before storage.
+
+- **Performance:** A global processing-time budget will be enforced to meet the requirement of processing 220 complaints in less than 10 minutes.
+
+This strategy aims to ensure that individual failures do not interrupt the entire pipeline while maintaining reliability, security and service availability.
 
 ---
 
 ## 7. Monitoring & Drift
 
-* **Production Metrics to Track:**
-  * **Human-Review Rate (`needs_human` %):** Sudden spikes indicate the model is encountering unfamiliar inputs.
-  * **Latency ($p50$ and $p95$) & Error/Fallback Rate:** Ensures the pipeline stays within the 2-minute fraud target and detects model/system failures early.
-  * **Category & Language Distribution:** Tracks shifts in the ratio of Darija vs. English or sudden surges in `suspected_fraud`.
-* **Expected Data Drift:**
-  * **New Products or Scam Patterns:** If NoorPay launches a new feature (e.g., QR payments, instant loans) or a new fraud scheme appears, customers will use new vocabulary (especially in Darija) that was not in `train.jsonl`.
-  * **Detection & Action:** Because true labels are not immediately available in production, a sustained drop in average model confidence—causing the `needs_human` rate to rise above **25%**—will serve as an early drift alert to collect newly reviewed human labels and retrain the classifier.
----
-    ## 5. Serving Strategy
+The system will monitor classification quality, operational performance, reliability and data security.
 
-- **Decision:** Batch Processing.
-- **Justification:** NoorPay processes customer complaints from a JSONL file. Batch processing allows the system to handle multiple complaints efficiently without requiring real-time interaction.
-- **Performance Requirement:** The system must process 220 complaints in less than 10 minutes.
-- **Optimization:** The multilingual encoder and trained classifier will be loaded once to avoid unnecessary initialization for each complaint.
-- **Fraud Priority:** In a future production environment, suspected fraud complaints should reach the fraud team or priority human-review queue within two minutes of submission.
-
-## 6. Failure and Fallback Strategy
-
-The system must continue operating even when individual components fail.
-
-| Failure | Fallback Strategy |
-|---|---|
-| Invalid or empty input | Handle the exception, generate a valid record and request human review. |
-| Model unavailable | Activate the keyword-based baseline. |
-| Model timeout | Stop the failed inference and activate the fallback. |
-| Low-confidence prediction | Set `needs_human = True` and request human review. |
-| Missing extracted information | Return `null` instead of generating incorrect information. |
-| Sensitive information detected | Mask the information before storing results. |
-
-Every fallback prediction must pass through field extraction, business rules and final output validation.
-
-This strategy ensures reliability, reduces incorrect automatic decisions and prevents a single failed complaint from stopping the entire batch.
-
-## 7. Monitoring Strategy
-
-The system will monitor classification performance, operational efficiency and security.
+### Production Metrics
 
 | Metric | Purpose |
 |---|---|
 | Fraud Recall | Detect missed suspected fraud complaints. |
-| Macro F1 (English and Darija) | Evaluate classification performance separately for both languages. |
+| Macro F1 (English and Darija) | Evaluate classification quality separately for both languages. |
 | Urgency Accuracy | Verify that complaints receive the correct priority. |
-| Human-Review Rate | Monitor the workload of human reviewers. |
-| Latency p50/p95 | Monitor typical and slower complaint processing times. |
-| Fallback Rate | Measure how frequently the main model fails. |
-| Confidence Distribution | Identify changes in prediction confidence. |
+| Human-Review Rate | Monitor human-review workload and uncertain predictions. |
+| Latency (p50/p95) | Monitor processing speed and identify delays. |
+| Error and Fallback Rate | Detect model and system failures. |
+| Confidence Distribution | Identify changes in model confidence. |
+| Category and Language Distribution | Detect changes in complaint patterns and language usage. |
 | Masking Violations | Detect sensitive information leaks. |
 | Cost per 1,000 Complaints | Monitor computational efficiency. |
 
+Classification quality metrics, including Fraud Recall, Macro F1 and Urgency Accuracy, will be calculated using verified labels obtained from a representative sample of both automatically routed and human-reviewed complaints. This approach helps identify missed fraud cases and reduces evaluation bias. Fraud routing delay will also be monitored against the two-minute target.
+
 ### Expected Data Drift
 
-NoorPay may introduce new financial services, causing customers to use new vocabulary and complaint patterns. Moroccan Darija may also contain new expressions, spelling variations and French loanwords.
+- **New Products:** New services, such as QR payments or instant loans, may introduce unfamiliar vocabulary and complaint patterns.
+- **New Fraud Patterns:** New types of fraud may reduce the classifier's detection performance.
+- **Language Variations:** Moroccan Darija may introduce new expressions, spelling variations and French loanwords.
 
-To manage drift, we will monitor changes in complaint distributions and classification performance, review uncertain cases and retrain the classifier on approved labeled data when necessary.
+### Drift Detection and Corrective Actions
+
+A sustained decrease in model confidence or a human-review rate above 25% will trigger a drift investigation.
+
+The corrective actions are:
+
+1. Investigate the cause of the alert.
+2. Collect and verify new labels through human review.
+3. Retrain the classifier on approved labeled data.
+4. Evaluate the updated model before deployment.
 
 Monitoring logs must not contain unmasked sensitive customer information.
-    
