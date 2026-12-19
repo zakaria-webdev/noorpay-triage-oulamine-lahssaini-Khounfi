@@ -26,10 +26,10 @@
 
 * **Decision:** **Self-Hosted (Local) Pretrained Model + Trained Classifier.**
 * **Justification:**
-  * **Moroccan Law 09-08 (Data Protection):** Customer complaints contain sensitive personal and financial data (PINs, card numbers, SMS codes, transaction details). Running a local model ensures **zero data leaves NoorPay's infrastructure** (no cross-border data transfer to third-party API providers), guaranteeing strict compliance with Law 09-08 and CNDP guidelines.
-  * **Cost:** Near **$0 per 1,000 complaints** on existing CPU/laptop hardware, compared to recurring per-token API fees.
-  * **Quality & Speed:** Multilingual sentence embeddings capture both English and Moroccan Darija semantics well, and a classifier trained on the 12,434 labeled examples in `train.jsonl` aligns directly with NoorPay's exact taxonomy. Inference runs in milliseconds per complaint, easily processing 220 complaints in well under 10 minutes on a standard laptop.
-
+  * **Data Protection (Moroccan Law 09-08):** Customer complaints may contain sensitive personal and financial information. Running the model locally avoids sending complaints to external API providers, reduces privacy risks, and supports compliance with Moroccan data protection requirements.
+  * **Cost:** Local inference eliminates recurring API fees. Computational costs, including electricity and hardware usage, will be estimated during evaluation.
+  * **Quality:** Multilingual sentence embeddings are expected to capture semantic similarities between English and Moroccan Darija complaints. The classifier will be trained on the 12,434 labeled examples in train.jsonl, and its performance will be evaluated separately for both languages using dev.jsonl.
+  * **Speed:** The lightweight local model is expected to provide efficient inference on standard laptop hardware. Processing time will be measured to verify the requirement of processing 220 complaints in less than 10 minutes.
 ---
 
 ## 4. System Architecture
