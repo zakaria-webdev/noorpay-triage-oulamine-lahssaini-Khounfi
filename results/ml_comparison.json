@@ -1,0 +1,122 @@
+{
+  "dataset": "dev.jsonl",
+  "classifier_backend": "tfidf",
+  "keyword": {
+    "all": {
+      "n": 601,
+      "accuracy": 0.7504159733777038,
+      "macro_f1": 0.7480403781107773,
+      "fraud_recall": 0.851063829787234,
+      "fraud_precision": 0.8333333333333334,
+      "urgency_accuracy": 0.7321131447587355,
+      "team_accuracy": 0.7504159733777038,
+      "human_review_rate": 0.1464226289517471,
+      "recall_per_category": {
+        "transfer_problem": 0.722972972972973,
+        "card_problem": 0.8156424581005587,
+        "fee_dispute": 0.7428571428571429,
+        "account_access": 0.6326530612244898,
+        "suspected_fraud": 0.851063829787234,
+        "other": 0.6712328767123288
+      }
+    },
+    "en": {
+      "n": 300,
+      "accuracy": 0.8066666666666666,
+      "macro_f1": 0.7991178088033802,
+      "fraud_recall": 0.875,
+      "fraud_precision": 0.8076923076923077,
+      "urgency_accuracy": 0.78,
+      "team_accuracy": 0.8066666666666666,
+      "human_review_rate": 0.10333333333333333,
+      "recall_per_category": {
+        "transfer_problem": 0.84,
+        "card_problem": 0.7906976744186046,
+        "fee_dispute": 0.8596491228070176,
+        "account_access": 0.7391304347826086,
+        "suspected_fraud": 0.875,
+        "other": 0.6857142857142857
+      }
+    },
+    "darija": {
+      "n": 301,
+      "accuracy": 0.6943521594684385,
+      "macro_f1": 0.6943258529465425,
+      "fraud_recall": 0.8260869565217391,
+      "fraud_precision": 0.8636363636363636,
+      "urgency_accuracy": 0.6843853820598007,
+      "team_accuracy": 0.6943521594684385,
+      "human_review_rate": 0.1893687707641196,
+      "recall_per_category": {
+        "transfer_problem": 0.6027397260273972,
+        "card_problem": 0.8387096774193549,
+        "fee_dispute": 0.6041666666666666,
+        "account_access": 0.5384615384615384,
+        "suspected_fraud": 0.8260869565217391,
+        "other": 0.6578947368421053
+      }
+    }
+  },
+  "ml": {
+    "all": {
+      "n": 601,
+      "accuracy": 0.940099833610649,
+      "macro_f1": 0.9387256946307782,
+      "fraud_recall": 0.8936170212765957,
+      "fraud_precision": 0.9130434782608695,
+      "urgency_accuracy": 0.9351081530782029,
+      "team_accuracy": 0.940099833610649,
+      "human_review_rate": 0.194675540765391,
+      "recall_per_category": {
+        "transfer_problem": 0.9527027027027027,
+        "card_problem": 0.9441340782122905,
+        "fee_dispute": 0.9238095238095239,
+        "account_access": 1.0,
+        "suspected_fraud": 0.8936170212765957,
+        "other": 0.9178082191780822
+      },
+      "intent_accuracy": 0.8768718801996672
+    },
+    "en": {
+      "n": 300,
+      "accuracy": 0.9666666666666667,
+      "macro_f1": 0.9656555859823337,
+      "fraud_recall": 0.9166666666666666,
+      "fraud_precision": 0.9166666666666666,
+      "urgency_accuracy": 0.97,
+      "team_accuracy": 0.9666666666666667,
+      "human_review_rate": 0.08666666666666667,
+      "recall_per_category": {
+        "transfer_problem": 0.9733333333333334,
+        "card_problem": 0.9534883720930233,
+        "fee_dispute": 0.9649122807017544,
+        "account_access": 1.0,
+        "suspected_fraud": 0.9166666666666666,
+        "other": 1.0
+      },
+      "intent_accuracy": 0.9166666666666666
+    },
+    "darija": {
+      "n": 301,
+      "accuracy": 0.9136212624584718,
+      "macro_f1": 0.9106990997262976,
+      "fraud_recall": 0.8695652173913043,
+      "fraud_precision": 0.9090909090909091,
+      "urgency_accuracy": 0.9003322259136213,
+      "team_accuracy": 0.9136212624584718,
+      "human_review_rate": 0.3023255813953488,
+      "recall_per_category": {
+        "transfer_problem": 0.9315068493150684,
+        "card_problem": 0.9354838709677419,
+        "fee_dispute": 0.875,
+        "account_access": 1.0,
+        "suspected_fraud": 0.8695652173913043,
+        "other": 0.8421052631578947
+      },
+      "intent_accuracy": 0.8372093023255814
+    }
+  },
+  "ml_batch_seconds": 0.05972641699918313,
+  "fraud_threshold": 0.28,
+  "review_threshold": 0.7742105657194351
+}

@@ -1,14 +1,16 @@
-"""Run python plot_evaluation.py from the NoorPay project.
+"""Visualize the NoorPay keyword baseline on dev.jsonl.
 
-Requires pandas, matplotlib and the team's baseline_keywords.py.
-Use --show to open the charts after saving them.
+Run:
+    python plot_evaluation.py
+    python plot_evaluation.py --show
+
+Requires pandas, matplotlib and baseline_keywords.py.
 """
 
 import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.ticker import PercentFormatter
 import pandas as pd
 
@@ -21,43 +23,132 @@ BLUE, TEAL, ORANGE = "#25577B", "#08796E", "#BD5026"
 GROUPS = {"all": "Overall", "en": "English", "darija": "Darija"}
 
 
-def bar_chart(title, values, colors, note):
-    """Plot a dictionary of scores between 0 and 1 as percentages."""
-    fig, ax = plt.subplots(figsize=(9, 5))
-    bars = ax.barh(list(values), list(values.values()), color=colors, height=0.58)
-    ax.invert_yaxis()
-    ax.set_xlim(0, 1.12)
-    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1])
+def style_axis(ax, title):
+    """Use the same 0–100% scale for all metric panels."""
+    ax.set_title(title, loc="left", fontsize=13, fontweight="bold", pad=12)
+    ax.set_xlim(0, 1.15)
+    ax.set_xticks([0, 0.25, 0.50, 0.75, 1])
     ax.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
-    ax.set_axisbelow(True)
     ax.grid(axis="x", color="#DFE7ED")
-    for bar, score in zip(bars, values.values()):
-        ax.text(
-            score + 0.015,
-            bar.get_y() + bar.get_height() / 2,
-            f"{score:.1%}",
-            va="center",
-            fontweight="bold",
-        )
-    ax.set_title(title, loc="left", pad=16, fontsize=16, fontweight="bold")
-    ax.set_xlabel(note, labelpad=13, color="#435C70")
-    ax.tick_params(length=0, pad=7)
+    ax.set_axisbelow(True)
+    ax.tick_params(length=0, pad=6)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    fig.tight_layout(pad=1.5)
+
+
+def label_bars(ax, bars, scores):
+    """Display a percentage next to each bar."""
+    ax.bar_label(bars, labels=[f"{v:.1%}" for v in scores], padding=4, fontsize=10)
+
+
+def confusion_matrix(rows):
+    """Build a complete six-category matrix (actual rows, predicted columns)."""
+    return pd.crosstab(rows["category"], rows["category_pred"]).reindex(
+        index=CATEGORIES, columns=CATEGORIES, fill_value=0
+    )
+
+
+def precision_for(matrix, category):
+    """Correct predictions divided by all predictions for a category."""
+    total = matrix[category].sum()
+    return matrix.loc[category, category] / total if total else 0.0
+
+
+def metrics_chart(scores, rows):
+    """Show the primary metric and supporting metrics in one figure."""
+    fig, axes = plt.subplots(2, 3, figsize=(15, 8), layout="constrained")
+
+    metrics = [
+        ("fraud_recall", "Fraud recall (primary metric)"),
+        ("macro_f1", "Macro F1"),
+        ("accuracy", "Classification accuracy"),
+        ("fraud_precision", "Fraud precision"),
+        ("urgency_accuracy", "Urgency accuracy"),
+        ("share_sent_to_human", "Human-review rate"),
+    ]
+
+    for ax, (key, title) in zip(axes.flat, metrics):
+        values = []
+        for group in GROUPS:
+            if key == "fraud_precision":
+                # Calculate precision even if the baseline report omits it.
+                subset = rows if group == "all" else rows[rows["lang"] == group]
+                value = precision_for(confusion_matrix(subset), FRAUD)
+            else:
+                value = scores[group][key]
+            values.append(value)
+
+        if key == "share_sent_to_human":
+            # The project's 10–20% target applies to the overall review rate.
+            ax.fill_betweenx([-0.29, 0.29], 0.10, 0.20, color="#8BCBA4", alpha=0.4)
+            ax.set_xlabel("Shaded area = overall target (10–20%)", fontsize=10)
+        colors = (
+            [ORANGE, ORANGE, ORANGE] if key == "fraud_recall" else [BLUE, TEAL, TEAL]
+        )
+        bars = ax.barh(list(GROUPS.values()), values, color=colors, height=0.44)
+        ax.invert_yaxis()
+        style_axis(ax, title)
+        label_bars(ax, bars, values)
+
+    actual_fraud = rows[rows["category"] == FRAUD]
+    caught = int((actual_fraud["category_pred"] == FRAUD).sum())
+    total = len(actual_fraud)
+    axes[0, 0].set_xlabel(
+        f"{caught} of {total} fraud cases detected; {total - caught} missed.",
+        fontsize=10,
+    )
+
+    fig.suptitle(
+        f"NoorPay | Keyword baseline evaluation ({len(rows)} development complaints)",
+        fontsize=19,
+        fontweight="bold",
+    )
+    return fig
+
+
+def category_chart(matrix):
+    """Compare recall and precision for all six categories in one graph."""
+    fig, ax = plt.subplots(figsize=(11, 6.5), layout="constrained")
+    recall, precision = [], []
+    for category in CATEGORIES:
+        correct = matrix.loc[category, category]
+        actual = matrix.loc[category].sum()
+        recall.append(correct / actual if actual else 0.0)
+        precision.append(precision_for(matrix, category))
+
+    y = list(range(len(CATEGORIES)))
+    for values, offset, color, name in [
+        (recall, -0.18, BLUE, "Recall"),
+        (precision, 0.18, TEAL, "Precision"),
+    ]:
+        bars = ax.barh(
+            [i + offset for i in y], values, height=0.31, color=color, label=name
+        )
+        label_bars(ax, bars, values)
+
+    ax.set_yticks(y, [c.replace("_", " ") for c in CATEGORIES])
+    ax.invert_yaxis()
+    style_axis(ax, "Classification performance by category")
+    for tick, category in zip(ax.get_yticklabels(), CATEGORIES):
+        if category == FRAUD:
+            tick.set_color(ORANGE)
+            tick.set_fontweight("bold")
+    fig.legend(loc="outside lower center", ncol=2, frameon=False)
+    ax.set_xlabel("Recall: correct / actual     |     Precision: correct / predicted")
     return fig
 
 
 def confusion_chart(matrix):
-    """Rows are true categories. Columns are predicted categories."""
-    fig, ax = plt.subplots(figsize=(9, 7))
+    """Rows are actual categories; columns are predicted categories."""
+    fig, ax = plt.subplots(figsize=(9, 7), layout="constrained")
     image = ax.imshow(matrix.values, cmap="Blues", vmin=0)
-    labels = [name.replace("_", " ").capitalize() for name in CATEGORIES]
+    labels = [c.replace("_", " ").capitalize() for c in CATEGORIES]
     ax.set_xticks(range(len(labels)), labels, rotation=30, ha="right")
     ax.set_yticks(range(len(labels)), labels)
     ax.set_xlabel("Predicted category")
     ax.set_ylabel("Actual category")
-    ax.set_title("Confusion matrix", fontsize=16, fontweight="bold", pad=16)
+    ax.set_title("Keyword baseline | Confusion matrix", fontsize=16, fontweight="bold")
+
     for i in range(len(labels)):
         for j in range(len(labels)):
             count = matrix.iloc[i, j]
@@ -70,116 +161,64 @@ def confusion_chart(matrix):
                 color="white" if image.norm(count) > 0.55 else "#142D42",
                 fontweight="bold" if i == j else "normal",
             )
+    # Highlight the fraud row to make missed fraud cases easy to find.
+    fraud_row = CATEGORIES.index(FRAUD)
+    ax.add_patch(
+        plt.Rectangle(
+            (-0.5, fraud_row - 0.5),
+            len(CATEGORIES),
+            1,
+            fill=False,
+            edgecolor=ORANGE,
+            linewidth=2,
+        )
+    )
+    ax.get_yticklabels()[fraud_row].set_color(ORANGE)
+    ax.get_yticklabels()[fraud_row].set_fontweight("bold")
     fig.colorbar(image, ax=ax, label="Number of complaints", shrink=0.85)
-    fig.tight_layout()
     return fig
 
 
 def main(show=False):
-    # Keep the true labels separate from the classifier inputs.
+    # Evaluate on development data only. The classifier receives no true labels.
     df = pd.read_json(ROOT / "data" / "dev.jsonl", lines=True)
     if df.empty or df["id"].isna().any() or not df["id"].is_unique:
-        raise ValueError("Expected development complaints with unique, nonempty IDs.")
+        raise ValueError("Expected development complaints with unique IDs.")
     predictions = predict(df[["id", "text"]])
     if not predictions["id"].is_unique or set(predictions["id"]) != set(df["id"]):
-        raise ValueError("Expected one prediction per complaint.")
+        raise ValueError("Expected exactly one prediction per complaint.")
 
     scores, rows = report(df, predictions)
-    overall = scores["all"]
-    matrix = pd.crosstab(rows["category"], rows["category_pred"]).reindex(
-        index=CATEGORIES, columns=CATEGORIES, fill_value=0
-    )
+    matrix = confusion_matrix(rows)
     if matrix.values.sum() != len(df):
-        raise ValueError("A category is missing or outside the fixed taxonomy.")
+        raise ValueError("A category is missing or outside the taxonomy.")
 
-    # Precision = correct predictions for a category / all predictions for it.
-    precision = {}
-    for category in CATEGORIES:
-        total = matrix[category].sum()
-        precision[category] = matrix.loc[category, category] / total if total else 0.0
-
-    summary = {
-        "Accuracy": overall["accuracy"],
-        "Macro F1": overall["macro_f1"],
-        "Fraud F1": overall["f1_per_category"][FRAUD],
-        "Fraud recall": overall["fraud_recall"],
-        "Urgency accuracy": overall["urgency_accuracy"],
-        "Team accuracy": overall["team_accuracy"],
-    }
     OUTPUT.mkdir(exist_ok=True)
-    category_colors = [ORANGE if c == FRAUD else BLUE for c in CATEGORIES]
-    note = f"NoorPay keyword baseline  ·  {len(df)} development complaints"
+    charts = [
+        ("baseline_metrics", metrics_chart(scores, rows)),
+        ("baseline_per_category", category_chart(matrix)),
+        ("baseline_confusion_matrix", confusion_chart(matrix)),
+    ]
 
-    # Save each figure separately and collect all eight in one PDF.
-    with PdfPages(OUTPUT / "baseline_evaluation.pdf") as pdf:
+    # Save the three figures as PNG images.
+    for name, fig in charts:
+        fig.savefig(OUTPUT / f"{name}.png", dpi=300)
+        if not show:
+            plt.close(fig)
 
-        def save(name, fig):
-            fig.savefig(OUTPUT / f"{name}.png", dpi=300, bbox_inches="tight")
-            pdf.savefig(fig)
-            if not show:
-                plt.close(fig)
-
-        save(
-            "evaluation_metrics",
-            bar_chart(
-                "Overall evaluation metrics",
-                summary,
-                [BLUE, BLUE, ORANGE, ORANGE, TEAL, TEAL],
-                note,
-            ),
+    # Print the required assignment metrics for the README.
+    print("Keyword baseline evaluation")
+    for group, label in GROUPS.items():
+        s = scores[group]
+        print(
+            f"{label}: Fraud Recall {s['fraud_recall']:.1%} | "
+            f"Macro F1 {s['macro_f1']:.1%} | Accuracy {s['accuracy']:.1%} | "
+            f"Urgency Accuracy {s['urgency_accuracy']:.1%} | "
+            f"Human Review {s['share_sent_to_human']:.1%}"
         )
-        save(
-            "precision_by_category",
-            bar_chart(
-                "Precision by category",
-                precision,
-                category_colors,
-                "Of the complaints assigned to each category, how many were correct?",
-            ),
-        )
-        save(
-            "recall_by_category",
-            bar_chart(
-                "Recall by category",
-                overall["recall_per_category"],
-                category_colors,
-                "Of the actual complaints in each category, how many were identified?",
-            ),
-        )
+    print("Recall per category:", scores["all"]["recall_per_category"])
+    print(f"Saved 3 PNG charts in {OUTPUT}")
 
-        # Compare the same metric across the full set and each language.
-        caught = matrix.loc[FRAUD, FRAUD]
-        total_fraud = matrix.loc[FRAUD].sum()
-        comparisons = [
-            (
-                "macro_f1",
-                "Macro F1 by language",
-                "Each of the six categories has equal weight.",
-            ),
-            (
-                "fraud_recall",
-                "Fraud recall by language",
-                f"Detected {caught} of {total_fraud} fraud cases. Missed {total_fraud - caught}.",
-            ),
-            (
-                "urgency_accuracy",
-                "Urgency accuracy by language",
-                "Share of complaints assigned the correct urgency level.",
-            ),
-            (
-                "share_sent_to_human",
-                "Human-review rate by language",
-                "Share flagged for a human reviewer. The project target is 10–20%.",
-            ),
-        ]
-        for key, title, explanation in comparisons:
-            values = {label: scores[group][key] for group, label in GROUPS.items()}
-            save(key, bar_chart(title, values, [BLUE, TEAL, ORANGE], explanation))
-            print(title, " | ".join(f"{k} {v:.1%}" for k, v in values.items()))
-
-        save("confusion_matrix", confusion_chart(matrix))
-
-    print(f"Saved 8 PNG charts and baseline_evaluation.pdf in {OUTPUT}")
     if show:
         plt.show()
 
