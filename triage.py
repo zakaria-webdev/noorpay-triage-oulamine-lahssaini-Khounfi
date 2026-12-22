@@ -1,5 +1,5 @@
 """
-NoorPay Complaint Triage Pipeline (Complete)
+NoorPay Complaint Triage Pipeline (Integrated with ML Classifier)
 Author: Zakaria Oulamine
 
 Implements:
@@ -22,12 +22,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from pathlib import Path
 
+import pandas as pd
 import baseline_keywords
 
 # ---------------------------------------------------------------------------
 # Configuration & Routing Table (from taxonomy.md)
 # ---------------------------------------------------------------------------
-CONFIDENCE_THRESHOLD = 0.60
+DEFAULT_CONFIDENCE_THRESHOLD = 0.60
 MODEL_TIMEOUT_SECONDS = 5.0
 
 TEAM_ROUTING = {
@@ -39,7 +40,17 @@ TEAM_ROUTING = {
     "other": "general",
 }
 
-STRENGTH_TO_CONF = {"none": 0.2, "weak": 0.5, "strong": 0.7}
+_ML_CLASSIFIER = None
+
+
+def _get_classifier():
+    """Load the local ML classifier once and reuse it across all complaints."""
+    global _ML_CLASSIFIER
+    if _ML_CLASSIFIER is None:
+        from classifier import ComplaintClassifier
+        _ML_CLASSIFIER = ComplaintClassifier()
+    return _ML_CLASSIFIER
+
 
 # ---------------------------------------------------------------------------
 # Step 1: Guardrails (R5 PII Masking & R4 Prompt Injection Filter)
@@ -122,15 +133,16 @@ def extract_fields(text: str) -> dict:
 # ---------------------------------------------------------------------------
 # Step 3: Model Plug-in, Timeout/Fallback (R1), Business Rules (R2, R3) & Routing
 # ---------------------------------------------------------------------------
-def predict_with_model(clean_text: str) -> tuple[str, str, float]:
+def predict_with_model(clean_text: str) -> tuple[str, str, float, float]:
     """
-    Primary model interface.
-    Currently delegates to baseline_keywords; will be swapped with the ML model once ready.
-    Returns: (category, urgency, confidence)
+    Primary ML model interface (Hamza's ComplaintClassifier).
+    Returns: (category, urgency, confidence, review_threshold)
     """
-    cat, urg, _, strength = baseline_keywords.classify(clean_text)
-    conf = STRENGTH_TO_CONF.get(strength, 0.2)
-    return cat, urg, conf
+    clf = _get_classifier()
+    df_in = pd.DataFrame([{"id": "0", "text": clean_text}])
+    row = clf.predict(df_in).iloc[0]
+    threshold = float(clf.artifact.get("review_threshold", DEFAULT_CONFIDENCE_THRESHOLD))
+    return str(row["category"]), str(row["urgency"]), float(row["confidence"]), threshold
 
 
 def fallback_classify(clean_text: str) -> tuple[str, str, float]:
@@ -142,19 +154,21 @@ def fallback_classify(clean_text: str) -> tuple[str, str, float]:
         return "other", "normal", 0.0
 
 
-def safe_classify(clean_text: str, timeout: float = MODEL_TIMEOUT_SECONDS) -> tuple[str, str, float, bool]:
+def safe_classify(
+    clean_text: str, timeout: float = MODEL_TIMEOUT_SECONDS
+) -> tuple[str, str, float, float, bool]:
     """R1: Run primary model with timeout & exception handling; fall back safely on error."""
     if not clean_text:
-        return "other", "normal", 0.0, True
+        return "other", "normal", 0.0, DEFAULT_CONFIDENCE_THRESHOLD, True
 
     try:
         with ThreadPoolExecutor(max_workers=1) as executor:
             future = executor.submit(predict_with_model, clean_text)
-            cat, urg, conf = future.result(timeout=timeout)
-            return cat, urg, float(conf), False
+            cat, urg, conf, threshold = future.result(timeout=timeout)
+            return cat, urg, float(conf), float(threshold), False
     except (FuturesTimeoutError, Exception):
         cat, urg, conf = fallback_classify(clean_text)
-        return cat, urg, conf, True
+        return cat, urg, conf, DEFAULT_CONFIDENCE_THRESHOLD, True
 
 
 def triage_complaint(complaint_id: str, raw_text) -> dict:
@@ -169,7 +183,7 @@ def triage_complaint(complaint_id: str, raw_text) -> dict:
     fields = extract_fields(clean_text)
 
     # Classification with R1 timeout/fallback
-    category, urgency, confidence, used_fallback = safe_classify(clean_text)
+    category, urgency, confidence, review_threshold, used_fallback = safe_classify(clean_text)
 
     if category not in TEAM_ROUTING:
         category = "other"
@@ -182,7 +196,7 @@ def triage_complaint(complaint_id: str, raw_text) -> dict:
         urgency = "high"
 
     # R3: Low confidence or fallback -> human review
-    needs_human = (confidence < CONFIDENCE_THRESHOLD) or used_fallback
+    needs_human = (confidence < review_threshold) or used_fallback
 
     return {
         "id": complaint_id,
