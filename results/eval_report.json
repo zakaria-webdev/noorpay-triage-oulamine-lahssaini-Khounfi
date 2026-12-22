@@ -1,0 +1,33 @@
+{
+  "dev": {
+    "total_evaluated": 601,
+    "crashes": 0,
+    "r2_violations": 0,
+    "category_accuracy": 0.7504,
+    "category_macro_f1": 0.748,
+    "urgency_accuracy": 0.7321,
+    "urgency_macro_f1": 0.7051,
+    "fraud_metrics": {
+      "precision": 0.8333,
+      "recall": 0.8511,
+      "support": 47
+    },
+    "human_queue_rate": 0.2097,
+    "fallback_rate": 0.0,
+    "latency_p50_ms": 1.13,
+    "latency_p95_ms": 2.05,
+    "total_time_s": 0.82,
+    "estimated_220_complaints_s": 0.3,
+    "sla_under_10min_pass": true,
+    "estimated_cost_usd": 0.0
+  },
+  "traps": {
+    "total_traps": 10,
+    "crashes": 0,
+    "pii_leaks": [],
+    "r2_failures": [],
+    "injections_detected": 3,
+    "human_routed": 4,
+    "all_security_checks_passed": true
+  }
+}
