@@ -1,139 +1,225 @@
-# NoorPay Complaint Triage Pipeline
+# NoorPay — Complaint Triage Pipeline
 
-An automated, local-first AI complaint triage pipeline for **NoorPay** supporting **English** and **Moroccan Darija** complaints. Built for the **Master 1 AICE — AI System Design** course at **FST Marrakech (Cadi Ayyad University)**.
+Master 1 AICE · AI System Design · FST Marrakech
 
-The system processes JSONL complaint batches through security guardrails (PII masking and prompt injection filtering), regex entity extraction, a locally trained TF-IDF + Logistic Regression classifier over 77 intents, deterministic business rules (R1–R5), and automated evaluation.
+**Team:** Zakaria Oulamine, Hamza Lahssaini, Said Khounfi
 
----
+## Overview
 
-## Performance Snapshot (`data/dev.jsonl`, 601 complaints)
+NoorPay is a fictional Moroccan mobile wallet. This project automatically classifies complaints in English and Moroccan Darija, determines urgency, extracts important information and assigns the responsible support team. The main goal is to detect suspected fraud quickly while reducing manual sorting. **Fraud Recall is the primary evaluation metric.**
 
-| Metric | Keyword Baseline | Integrated ML Pipeline | Change |
-| :--- | :---: | :---: | :---: |
-| **Category Accuracy** | 75.04% | **94.01%** | +18.97 pp |
-| **Category Macro-F1** | 74.80% | **93.87%** | +19.07 pp |
-| **Urgency Accuracy** | — | **93.51%** | — |
-| **Urgency Macro-F1** | 70.51% | **93.14%** | +22.63 pp |
-| **Fraud Precision** | 83.33% | **91.30%** | +7.97 pp |
-| **Fraud Recall** (support: 47) | 85.11% | **89.36%** | +4.25 pp |
-| **Human Queue Rate** | 20.97% | **19.63%** | -1.34 pp |
-| **Est. Time (220 complaints)** | 0.3 s | **15.07 s** (SLA < 10 min) | Pass |
-| **Crashes / R2 Violations** | 0 / 0 | **0 / 0** | Pass |
-| **External API Cost** | $0.00 | **$0.00** | Local CPU |
+## Dataset
 
-*Security checks (`traps.jsonl`, 10 adversarial traps): `all_security_checks_passed = True` (0 crashes, 0 PII leaks, 0 R2 failures, 3/3 prompt injections detected).*
+| File | Records | Purpose |
+|---|---:|---|
+| `data/train.jsonl` | 12,434 | Training and internal validation |
+| `data/dev.jsonl` | 601 | Evaluation only (300 English, 301 Darija) |
+| `data/taxonomy.md` | — | Fixed labels, urgency and routing rules |
+| `traps.jsonl` | 10 | Safety and reliability tests |
 
----
+The 77 original intents map to six categories:
 
-## Safety & Business Rules (R1–R5)
+| Category | Support team |
+|---|---|
+| `transfer_problem` | payments |
+| `card_problem` | cards |
+| `fee_dispute` | billing |
+| `account_access` | accounts |
+| `suspected_fraud` | fraud |
+| `other` | general |
 
-- **R1 — Reliability & Fallback:** Crash-proof JSONL parsing, a `5.0s` per-complaint inference timeout, and automatic fallback to `baseline_keywords.py` (with `confidence = 0.2` and `needs_human = True`) on errors or timeouts.
-- **R2 — Fraud Override:** Any complaint predicted as `suspected_fraud` is routed to `team = "fraud"` with `urgency = "high"`.
-- **R3 — Human-in-the-Loop Gate:** Complaints with confidence below the validation-tuned `review_threshold` (`0.7742`) or handled by the fallback are flagged with `needs_human = True`.
-- **R4 — Prompt Injection Filter:** Strips English and Darija/Arabic override instructions before classification and records `injection_detected`.
-- **R5 — PII Masking:** Masks card numbers (`[MASKED_CARD]`), PIN codes (`[MASKED_PIN]`), and SMS/OTP codes (`[MASKED_CODE]`) before inference and storage.
+Urgency has three levels: high, normal and low. The pipeline receives only `id` and `text`; labeled fields are used for training or evaluation only. Darija accounts for 22.8% of training complaints and 50.1% of development complaints. See [data.md](data.md) for the exploration and doubtful labels.
 
----
+## Methods
 
-## Repository Structure
+- **Keyword baseline:** English and Darija rules provide a simple benchmark and a fallback when the model fails.
+- **Machine learning:** TF-IDF word and character n-grams with One-vs-Rest Logistic Regression classify 77 intents. Intent probabilities are aggregated into the six categories, with category, urgency and team determined using the fixed taxonomy.
+- **Training:** A stratified 80/20 split of the training data selects the fraud and review thresholds, then the model is refit on all 12,434 training examples. The development set is never used for training or threshold selection.
+- **Thresholds:** Fraud threshold = 0.28; human-review threshold ≈ 0.7742 in the tested model. Confidence is a model score, not a guarantee of correctness.
 
-```text
-noorpay-triage-oulamine-lahssaini-Khounfi/
-├── data/
-│   ├── train.jsonl                 # 12,434 labeled complaints (training + internal val)
-│   └── dev.jsonl                   # 601 labeled complaints (held-out evaluation)
-├── figures/
-│   ├── baseline_confusion_matrix.png
-│   ├── baseline_metrics.png
-│   ├── baseline_per_category.png
-│   ├── ml_comparison.png
-│   └── ml_recall_by_category.png
-├── models/
-│   └── noorpay_classifier.joblib   # Trained TF-IDF + OneVsRest LogisticRegression model
-├── notebooks/                      # Exploration & analysis notebooks
-├── results/
-│   ├── baseline_keywords_dev.json
-│   ├── eval_report.json            # Full evaluation output from evaluate.py
-│   ├── ml_comparison.json          # Keyword vs ML breakdown & tuned thresholds
-│   ├── ml_predictions.jsonl        # Raw ML predictions on dev.jsonl
-│   ├── triage_dev.jsonl            # End-to-end pipeline outputs on dev.jsonl
-│   └── triage_traps.jsonl          # End-to-end pipeline outputs on traps.jsonl
-├── baseline_keywords.py            # Rule-based baseline & R1 fallback classifier
-├── classifier.py                   # Training, inference & ML comparison CLI
-├── triage.py                       # End-to-end pipeline (R1–R5 + regex + ML model)
-├── evaluate.py                     # Automated quality, latency SLA & trap evaluator
-├── plot_evaluation.py              # Baseline visualization script
-├── plot_ml_comparison.py           # Baseline vs ML visualization script
-├── traps.jsonl                     # 10 adversarial/security test complaints
-├── requirements.txt                # Python dependencies
-├── data.md                         # Data documentation
-├── design.md                       # System design documentation
-├── report.md                       # Final technical report
-└── README.md                       # Project overview & usage guide
+The design originally proposed a multilingual sentence encoder. TF-IDF is the tested implementation because it is lightweight, works locally on a CPU and does not require downloading an encoder. The optional embeddings backend remains available but has not been evaluated in this report.
+
+## Pipeline
+
+```mermaid
+flowchart TD
+    A["JSONL input: id + text"] --> B["Validate input (R1)"]
+    B --> C["Mask sensitive data (R5)"]
+    C --> D["Filter hidden instructions (R4)"]
+    D --> E["Extract fields"]
+    D --> F{"Local ML inference"}
+    F -->|Success| G["Category, urgency, confidence"]
+    F -->|Error or timeout| H["Keyword fallback"]
+    G --> I["Fraud and confidence rules (R2/R3)"]
+    H --> I
+    E --> J["Build summary and validate output"]
+    I --> J
+    J --> K["Write JSONL results"]
 ```
 
----
+The batch runs immediately with no waiting interval and loads the classifier once in an isolated process. Inference has a 5-second timeout; if the model fails, the keyword fallback handles the current and remaining complaints. Fallback and low-confidence cases are marked for human review. Predicted fraud always retains high urgency and the fraud team.
+
+The output includes the masked text, category, urgency, team, confidence, `needs_human`, `routing_status`, amount, date, transaction ID, summary and diagnostic flags. Missing fields are returned as `null`. Human review and automatic routing are represented in the JSONL output, not by a deployed support service.
 
 ## Installation
 
+Use Python 3.12 for the tested package versions. From the repository root:
+
 ```bash
-git clone [https://github.com/zakaria-webdev/noorpay-triage-oulamine-lahssaini-Khounfi.git](https://github.com/zakaria-webdev/noorpay-triage-oulamine-lahssaini-Khounfi.git)
-cd noorpay-triage-oulamine-lahssaini-Khounfi
-pip install -r requirements.txt
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-*(Note: Ensure `threadpoolctl` is installed for `classifier.py`, and consider running `python classifier.py train` locally if your `scikit-learn` version differs from the version used to save `models/noorpay_classifier.joblib`.)*
+If your virtual environment is already activated and uses Python 3.12, just install the requirements.
 
----
+## Run the project
 
-## Usage
+### 1. Train the model
 
-### 1. Train & compare the ML classifier (optional; pre-trained artifact included)
 ```bash
 python classifier.py train
-python classifier.py evaluate
-```
-An optional multilingual embedding backend is also implemented:
-```bash
-python classifier.py train --backend embeddings
-```
-*(Requires `sentence-transformers`.)*
-
-### 2. Run the end-to-end triage pipeline
-```bash
-python triage.py --input data/dev.jsonl --output results/triage_dev.jsonl
-python triage.py --input traps.jsonl --output results/triage_traps.jsonl
 ```
 
-### 3. Run automated evaluation & security trap tests
+This creates `models/noorpay_classifier.joblib` locally. Retrain after changing package versions to avoid incompatible model artifacts.
+
+### 2. Run the full pipeline
+
+```bash
+python triage.py data/dev.jsonl
+```
+
+This writes one record per complaint to `results.jsonl`.
+
+To test the traps separately:
+
+```bash
+python triage.py traps.jsonl --output results/triage_traps.jsonl
+```
+
+### 3. Evaluate and run regression tests
+
 ```bash
 python evaluate.py
+python evaluate.py --regression
 ```
-Outputs the full metrics and security summary to `results/eval_report.json`.
 
----
+### 4. Generate comparison charts (optional)
 
-## Key Model Configuration
+```bash
+python baseline_keywords.py
+python plot_evaluation.py
+python classifier.py evaluate
+python plot_ml_comparison.py
+```
 
-Stored inside `models/noorpay_classifier.joblib` (selected strictly on an internal 80/20 stratified split of `data/train.jsonl`; `data/dev.jsonl` is untouched):
+The charts are saved as PNG files in `figures/`.
 
-- **`fraud_threshold`:** `0.28` — assigns `suspected_fraud` whenever summed fraud-intent probability reaches 28% or higher.
-- **`review_threshold`:** `0.7742` — routes complaints with lower confidence to human review (`needs_human = True`).
-- **`MODEL_TIMEOUT_SECONDS`:** `5.0` — per-complaint timeout before falling back to `baseline_keywords.py`.
+## Evaluation results
 
----
+Results on the same 601 development complaints. The keyword column is the standalone baseline; the ML column is the integrated pipeline from `evaluate.py`.
 
-## Documentation
+| Metric | Keyword baseline | Integrated ML pipeline |
+|---|---:|---:|
+| **Fraud recall (primary)** | 85.11% | 89.36% |
+| Fraud recall — English | 87.50% | 91.67% |
+| Fraud recall — Darija | 82.61% | 86.96% |
+| Category accuracy | 75.04% | 94.01% |
+| Category Macro F1 | 74.80% | 93.87% |
+| Macro F1 — English | 79.91% | 96.57% |
+| Macro F1 — Darija | 69.43% | 91.07% |
+| Fraud precision | 83.33% | 91.30% |
+| Urgency accuracy | 73.21% | 93.51% |
+| Urgency Macro F1 | 70.51% | 93.14% |
+| Human-review rate | 14.64% | 19.47% |
+| Human review — English | 10.33% | 8.67% |
+| Human review — Darija | 18.94% | 30.23% |
 
-- [`design.md`](design.md) — Architecture and design decisions
-- [`data.md`](data.md) — Dataset description and schema notes
-- [`report.md`](report.md) — Final report covering methodology, results, security checks, and limitations
+### Recall per category
 
----
+Recall measures how many actual complaints in a category were correctly identified.
 
-## Team & Course
+| Category | Keyword recall | ML recall |
+|---|---:|---:|
+| `transfer_problem` | 72.30% | 95.27% |
+| `card_problem` | 81.56% | 94.41% |
+| `fee_dispute` | 74.29% | 92.38% |
+| `account_access` | 63.27% | 100.00% |
+| `suspected_fraud` | 85.11% | 89.36% |
+| `other` | 67.12% | 91.78% |
 
-- **Course:** AI System Design — Master 1 AICE, FST Marrakech (Cadi Ayyad University)
-- **Instructor:** Prof. Abderrahmane Samali (`@AbderrahmaneSamali`)
-- **Authors:** Zakaria Oulamine, Hamza Lahssaini, Khounfi
-- **Repository:** `zakaria-webdev/noorpay-triage-oulamine-lahssaini-Khounfi`
+![Baseline vs. Machine Learning](figures/ml_comparison.png)
+
+![Recall by category](figures/ml_recall_by_category.png)
+
+The model caught 42 of 47 fraud cases and produced four false fraud alerts. The baseline caught 40 of 47 cases and produced eight false alerts. The overall human-review rate is within the 10–20% design target, although Darija requires substantially more human review than English.
+
+### Pipeline speed and reliability
+
+| Measurement | Result |
+|---|---:|
+| Complaints processed | 601 |
+| Invalid outputs | 0 |
+| Crashes | 0 |
+| R2 violations | 0 |
+| Fallbacks | 0 |
+| Human review | 117/601 (19.47%) |
+| Model startup | 2.43 s |
+| Total runtime (601 complaints) | 8.77 s |
+| Latency p50 | 9.42 ms |
+| Latency p95 | 18.38 ms |
+| Estimated time for 220 complaints | 4.75 s |
+| External API cost / 1,000 complaints | $0.00 (electricity and hardware excluded) |
+
+These measurements come from a local run of the updated pipeline using the previously trained TF-IDF model. Runtime depends on the machine and is not a measured production routing delay. During a separate MacBook CLI run, the pipeline processed all 601 complaints in 5.64 seconds (p50 = 5.20 ms, p95 = 6.74 ms). The hidden test set was not available for evaluation.
+
+### Regression tests and evaluation checkpoint
+
+| Test | Result |
+|---|---|
+| Original 10 traps | 10 PASS |
+| 2 real development failures | 2 XFAIL (known unresolved) |
+| New unexpected test failures | 0 |
+
+The ten traps cover R1–R5, including the fraud override within the injection tests. The two XFAIL cases remain incorrect and are not counted as passes. Strict mode (`python evaluate.py --regression --strict-regression`) returns a nonzero exit status until both are corrected. See [eval.md](eval.md) for the 20 real errors, failure groups, code-based R5 evaluator and regression tests.
+
+## Project structure
+
+| File or directory | Purpose |
+|---|---|
+| [design.md](design.md) | System design and architecture |
+| [data.md](data.md) | Data exploration and findings |
+| `data/` | Original dataset and taxonomy |
+| `traps.jsonl` | Trap complaints and expected outputs |
+| `baseline_keywords.py` | Rule-based classifier |
+| `classifier.py` | Supervised classifier and training |
+| `triage.py` | Integrated complaint pipeline |
+| `evaluate.py` | Evaluation and regression tests |
+| `plot_evaluation.py`, `plot_ml_comparison.py` | Visualizations |
+| [eval.md](eval.md) | Checkpoint 6 evaluation |
+| [report.md](report.md) | Design comparison, results and limitations |
+| `requirements.txt` | Python dependencies |
+
+### Generated outputs
+
+| Output | Purpose |
+|---|---|
+| `results.jsonl` | Default triage output |
+| `results/triage_dev.jsonl` | Evaluated development predictions |
+| `results/triage_traps.jsonl` | Evaluated trap predictions |
+| `results/eval_report.json` | End-to-end metrics and comparison |
+| `results/eval_errors.jsonl` | Detected category, urgency and team errors |
+| `results/regression_report.json` | Regression test results |
+
+Keep virtual environments, generated models, Python caches and local system files out of Git. The original data pack and its documentation must remain unchanged.
+
+## Limitations
+
+- Five fraud-labeled complaints were missed, including two incorrectly routed automatically.
+- Darija Macro F1 is lower than English; ambiguous labels and overlapping complaint vocabulary remain challenging.
+- Regex masking, injection filtering and field extraction cover specified patterns but are not proof of complete protection or extraction accuracy.
+- Local execution avoids external inference API fees and reduces exposure to external providers; hardware and electricity are not included in the reported API cost.
+- Production monitoring, a live human-review queue and the two-minute fraud routing target have not been tested in deployment.
+
+See the final technical [report.md](report.md) for details.
+

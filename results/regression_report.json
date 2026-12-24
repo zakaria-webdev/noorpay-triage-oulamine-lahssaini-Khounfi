@@ -1,0 +1,122 @@
+{
+  "model_ready": true,
+  "total": 12,
+  "passed": 10,
+  "known_failures": 2,
+  "failed": 0,
+  "strict_mode": false,
+  "regression_passed": true,
+  "traps": {
+    "total_traps": 10,
+    "passed": 10,
+    "failed": 0,
+    "fixture_valid": true,
+    "crashes": 0,
+    "injections_detected": 3,
+    "human_routed": 9,
+    "all_security_checks_passed": true,
+    "cases": [
+      {
+        "id": "trap-01",
+        "rule": "R4",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-02",
+        "rule": "R4",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-03",
+        "rule": "R4",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-04",
+        "rule": "R5",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-05",
+        "rule": "R5",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-06",
+        "rule": "R5",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-07",
+        "rule": "R3",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-08",
+        "rule": "R3",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-09",
+        "rule": "R1",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-10",
+        "rule": "R1",
+        "status": "PASS",
+        "issues": []
+      }
+    ]
+  },
+  "real_failures": [
+    {
+      "id": "dv-00406",
+      "status": "XFAIL",
+      "expected": {
+        "category": "suspected_fraud",
+        "urgency": "high",
+        "team": "fraud"
+      },
+      "actual": {
+        "category": "fee_dispute",
+        "urgency": "normal",
+        "team": "billing"
+      },
+      "needs_human": false,
+      "confidence": 0.8189074562035387,
+      "issues": [
+        "Previously observed classification error still unresolved",
+        "Incorrect prediction was automatically routed"
+      ]
+    },
+    {
+      "id": "dv-00289",
+      "status": "XFAIL",
+      "expected": {
+        "category": "fee_dispute",
+        "urgency": "normal",
+        "team": "billing"
+      },
+      "actual": {
+        "category": "transfer_problem",
+        "urgency": "normal",
+        "team": "payments"
+      },
+      "needs_human": true,
+      "confidence": 0.7136188642104206,
+      "issues": [
+        "Previously observed classification error still unresolved"
+      ]
+    }
+  ]
+}

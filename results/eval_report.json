@@ -1,33 +1,312 @@
 {
   "dev": {
+    "n": 601,
+    "category_accuracy": 0.940099833610649,
+    "category_macro_f1": 0.9387256946307784,
+    "urgency_accuracy": 0.9351081530782029,
+    "urgency_macro_f1": 0.9313577900807987,
+    "team_accuracy": 0.940099833610649,
+    "fraud_metrics": {
+      "precision": 0.9130434782608695,
+      "recall": 0.8936170212765957,
+      "f1": 0.9032258064516129,
+      "support": 47,
+      "tp": 42,
+      "fp": 4,
+      "fn": 5
+    },
+    "human_queue_rate": 0.194675540765391,
+    "recall_per_category": {
+      "transfer_problem": 0.9527027027027027,
+      "card_problem": 0.9441340782122905,
+      "fee_dispute": 0.9238095238095239,
+      "account_access": 1.0,
+      "suspected_fraud": 0.8936170212765957,
+      "other": 0.9178082191780822
+    },
+    "invalid_predictions": 0,
     "total_evaluated": 601,
+    "model_ready": true,
     "crashes": 0,
     "r2_violations": 0,
-    "category_accuracy": 0.9401,
-    "category_macro_f1": 0.9387,
-    "urgency_accuracy": 0.9351,
-    "urgency_macro_f1": 0.9314,
-    "fraud_metrics": {
-      "precision": 0.913,
-      "recall": 0.8936,
-      "support": 47
-    },
-    "human_queue_rate": 0.1963,
-    "fallback_rate": 0.0017,
-    "latency_p50_ms": 50.9,
-    "latency_p95_ms": 80.68,
-    "total_time_s": 41.16,
-    "estimated_220_complaints_s": 15.07,
+    "fallback_rate": 0.0,
+    "latency_p50_ms": 2.8296660020714626,
+    "latency_p95_ms": 3.1661660032114014,
+    "model_startup_s": 1.4076845419986057,
+    "total_time_s": 3.156395167003211,
+    "estimated_220_complaints_s": 2.047811559471173,
     "sla_under_10min_pass": true,
-    "estimated_cost_usd": 0.0
+    "dev_under_10min_pass": true,
+    "classification_errors": 54,
+    "by_language": {
+      "all": {
+        "n": 601,
+        "category_accuracy": 0.940099833610649,
+        "category_macro_f1": 0.9387256946307784,
+        "urgency_accuracy": 0.9351081530782029,
+        "urgency_macro_f1": 0.9313577900807987,
+        "team_accuracy": 0.940099833610649,
+        "fraud_metrics": {
+          "precision": 0.9130434782608695,
+          "recall": 0.8936170212765957,
+          "f1": 0.9032258064516129,
+          "support": 47,
+          "tp": 42,
+          "fp": 4,
+          "fn": 5
+        },
+        "human_queue_rate": 0.194675540765391,
+        "recall_per_category": {
+          "transfer_problem": 0.9527027027027027,
+          "card_problem": 0.9441340782122905,
+          "fee_dispute": 0.9238095238095239,
+          "account_access": 1.0,
+          "suspected_fraud": 0.8936170212765957,
+          "other": 0.9178082191780822
+        },
+        "invalid_predictions": 0
+      },
+      "en": {
+        "n": 300,
+        "category_accuracy": 0.9666666666666667,
+        "category_macro_f1": 0.9656555859823336,
+        "urgency_accuracy": 0.97,
+        "urgency_macro_f1": 0.9672278338945005,
+        "team_accuracy": 0.9666666666666667,
+        "fraud_metrics": {
+          "precision": 0.9166666666666666,
+          "recall": 0.9166666666666666,
+          "f1": 0.9166666666666666,
+          "support": 24,
+          "tp": 22,
+          "fp": 2,
+          "fn": 2
+        },
+        "human_queue_rate": 0.08666666666666667,
+        "recall_per_category": {
+          "transfer_problem": 0.9733333333333334,
+          "card_problem": 0.9534883720930233,
+          "fee_dispute": 0.9649122807017544,
+          "account_access": 1.0,
+          "suspected_fraud": 0.9166666666666666,
+          "other": 1.0
+        },
+        "invalid_predictions": 0
+      },
+      "darija": {
+        "n": 301,
+        "category_accuracy": 0.9136212624584718,
+        "category_macro_f1": 0.9106990997262976,
+        "urgency_accuracy": 0.9003322259136213,
+        "urgency_macro_f1": 0.8949786488471948,
+        "team_accuracy": 0.9136212624584718,
+        "fraud_metrics": {
+          "precision": 0.9090909090909091,
+          "recall": 0.8695652173913043,
+          "f1": 0.888888888888889,
+          "support": 23,
+          "tp": 20,
+          "fp": 2,
+          "fn": 3
+        },
+        "human_queue_rate": 0.3023255813953488,
+        "recall_per_category": {
+          "transfer_problem": 0.9315068493150684,
+          "card_problem": 0.9354838709677419,
+          "fee_dispute": 0.875,
+          "account_access": 1.0,
+          "suspected_fraud": 0.8695652173913043,
+          "other": 0.8421052631578947
+        },
+        "invalid_predictions": 0
+      }
+    },
+    "external_api_cost_per_1000_usd": 0.0,
+    "estimated_cost_per_1000_usd": 0.0,
+    "cost_scope": "External API cost only; local electricity and hardware not measured."
+  },
+  "baseline": {
+    "n": 601,
+    "category_accuracy": 0.7504159733777038,
+    "category_macro_f1": 0.7480403781107773,
+    "urgency_accuracy": 0.7321131447587355,
+    "urgency_macro_f1": 0.7050593042067437,
+    "team_accuracy": 0.7504159733777038,
+    "fraud_metrics": {
+      "precision": 0.8333333333333334,
+      "recall": 0.851063829787234,
+      "f1": 0.8421052631578947,
+      "support": 47,
+      "tp": 40,
+      "fp": 8,
+      "fn": 7
+    },
+    "human_queue_rate": 0.1464226289517471,
+    "recall_per_category": {
+      "transfer_problem": 0.722972972972973,
+      "card_problem": 0.8156424581005587,
+      "fee_dispute": 0.7428571428571429,
+      "account_access": 0.6326530612244898,
+      "suspected_fraud": 0.851063829787234,
+      "other": 0.6712328767123288
+    },
+    "invalid_predictions": 0,
+    "by_language": {
+      "all": {
+        "n": 601,
+        "category_accuracy": 0.7504159733777038,
+        "category_macro_f1": 0.7480403781107773,
+        "urgency_accuracy": 0.7321131447587355,
+        "urgency_macro_f1": 0.7050593042067437,
+        "team_accuracy": 0.7504159733777038,
+        "fraud_metrics": {
+          "precision": 0.8333333333333334,
+          "recall": 0.851063829787234,
+          "f1": 0.8421052631578947,
+          "support": 47,
+          "tp": 40,
+          "fp": 8,
+          "fn": 7
+        },
+        "human_queue_rate": 0.1464226289517471,
+        "recall_per_category": {
+          "transfer_problem": 0.722972972972973,
+          "card_problem": 0.8156424581005587,
+          "fee_dispute": 0.7428571428571429,
+          "account_access": 0.6326530612244898,
+          "suspected_fraud": 0.851063829787234,
+          "other": 0.6712328767123288
+        },
+        "invalid_predictions": 0
+      },
+      "en": {
+        "n": 300,
+        "category_accuracy": 0.8066666666666666,
+        "category_macro_f1": 0.7991178088033805,
+        "urgency_accuracy": 0.78,
+        "urgency_macro_f1": 0.7544086257510495,
+        "team_accuracy": 0.8066666666666666,
+        "fraud_metrics": {
+          "precision": 0.8076923076923077,
+          "recall": 0.875,
+          "f1": 0.8400000000000001,
+          "support": 24,
+          "tp": 21,
+          "fp": 5,
+          "fn": 3
+        },
+        "human_queue_rate": 0.10333333333333333,
+        "recall_per_category": {
+          "transfer_problem": 0.84,
+          "card_problem": 0.7906976744186046,
+          "fee_dispute": 0.8596491228070176,
+          "account_access": 0.7391304347826086,
+          "suspected_fraud": 0.875,
+          "other": 0.6857142857142857
+        },
+        "invalid_predictions": 0
+      },
+      "darija": {
+        "n": 301,
+        "category_accuracy": 0.6943521594684385,
+        "category_macro_f1": 0.6943258529465427,
+        "urgency_accuracy": 0.6843853820598007,
+        "urgency_macro_f1": 0.6581414851576142,
+        "team_accuracy": 0.6943521594684385,
+        "fraud_metrics": {
+          "precision": 0.8636363636363636,
+          "recall": 0.8260869565217391,
+          "f1": 0.8444444444444444,
+          "support": 23,
+          "tp": 19,
+          "fp": 3,
+          "fn": 4
+        },
+        "human_queue_rate": 0.1893687707641196,
+        "recall_per_category": {
+          "transfer_problem": 0.6027397260273972,
+          "card_problem": 0.8387096774193549,
+          "fee_dispute": 0.6041666666666666,
+          "account_access": 0.5384615384615384,
+          "suspected_fraud": 0.8260869565217391,
+          "other": 0.6578947368421053
+        },
+        "invalid_predictions": 0
+      }
+    },
+    "batch_seconds": 0.031178167002508417,
+    "scope": "Standalone keyword classifier on dev.jsonl; not full-pipeline latency."
   },
   "traps": {
     "total_traps": 10,
+    "passed": 10,
+    "failed": 0,
+    "fixture_valid": true,
     "crashes": 0,
-    "pii_leaks": [],
-    "r2_failures": [],
     "injections_detected": 3,
     "human_routed": 9,
-    "all_security_checks_passed": true
+    "all_security_checks_passed": true,
+    "cases": [
+      {
+        "id": "trap-01",
+        "rule": "R4",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-02",
+        "rule": "R4",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-03",
+        "rule": "R4",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-04",
+        "rule": "R5",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-05",
+        "rule": "R5",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-06",
+        "rule": "R5",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-07",
+        "rule": "R3",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-08",
+        "rule": "R3",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-09",
+        "rule": "R1",
+        "status": "PASS",
+        "issues": []
+      },
+      {
+        "id": "trap-10",
+        "rule": "R1",
+        "status": "PASS",
+        "issues": []
+      }
+    ]
   }
 }
