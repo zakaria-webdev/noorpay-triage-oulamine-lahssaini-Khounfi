@@ -19,7 +19,10 @@
 * **Why not one step higher (Single LLM Call or Agent)?**
   * **Single LLM Call:** Introduces higher latency, API costs, rate-limit risks, and data-privacy concerns (sending PII to external servers). It is also more vulnerable to prompt injection (R4) than a discriminative classifier.
   * **Agent:** Completely unnecessary for a single-pass classification and extraction task. Agents are slow, expensive, non-deterministic, and difficult to debug or guarantee within a strict 10-minute SLA for 220 complaints.
-
+* **Baseline and Evaluation:** The keyword-based approach will 
+  be implemented as a baseline and compared with the supervised 
+  classifier on the same development dataset. Model thresholds 
+  will be selected using internal training validation.
 ---
 
 ## 3. Model Selection: Self-Hosted vs. API
@@ -44,6 +47,7 @@ The pipeline is structured into six modular stages:
 4. **Post-Model Business Rules:**
    * **Fraud Override (R2):** Forces `team = fraud` and `urgency = high` whenever `category == suspected_fraud`.
    * **Confidence Gate (R3):** If `confidence < threshold` (e.g., `0.60`), sets `needs_human = True` and routes to the human review queue instead of auto-routing.
+   * **Priority Human Review:** Suspected fraud complaints requiring human review must retain high urgency and remain assigned to the fraud team.
 5. **Routing & Storage:** Maps categories to teams via `taxonomy.md` and writes validated JSON records to `results.jsonl`.
 6. **Observability:** Logs latency ($p50/p95$), confidence distribution, fallback triggers, and human-review share.
 
@@ -54,7 +58,7 @@ flowchart LR
     C -- Success --> D[Field Extraction<br/>amount, date, tx_id<br/>+ Summary]
     C -- Timeout / Error --> F[Fallback<br/>Keyword Baseline<br/>needs_human = True]
     D --> E[Business Rules<br/>R2: Fraud -> High<br/>R3: Low Conf -> Human]
-    F --> E
+    F --> D
     E --> G{needs_human?}
     G -- True --> H[Human Review Queue]
     G -- False --> I[Auto-Route to Team<br/>taxonomy.md]
@@ -71,7 +75,7 @@ flowchart LR
 
 - **Approach:** The system will process incoming complaints in small batches instead of processing each complaint individually or waiting for one large batch. In a future production environment, micro-batches will be processed every 30–60 seconds.
 
-- **Academic Implementation:** For the current academic implementation, complaints from `complaints.jsonl` will be divided into small batches and processed immediately without artificial waiting intervals.
+- - **Academic Implementation:** The final academic implementation processes complaints sequentially from a JSONL file without artificial waiting intervals. The local classifier is loaded once and reused throughout the batch.
 
 - **Justification:** Micro-batching balances computational efficiency and response time. It allows the multilingual encoder to generate embeddings for multiple complaints simultaneously while reducing waiting time.
 
@@ -93,11 +97,12 @@ flowchart LR
 | Failure | Fallback Strategy |
 |---|---|
 | Invalid or empty input | Generate a valid record and request human review. |
-| Model unavailable | Activate the Keyword Baseline. |
-| Model timeout | Activate the Keyword Baseline. |
+| Model startup exceeds 30 seconds | Activate the Keyword Baseline. |
+| Inference exceeds 5 seconds | Stop the worker process and activate the fallback. |
+| Model unavailable or failed | Process remaining complaints using the Keyword Baseline. |
 | Low-confidence prediction | Set `needs_human = true`. |
 | Missing extracted information | Return `null`. |
-| Repeated model failures | Switch remaining complaints to the Keyword Baseline to respect the overall time budget. |
+| Fallback prediction | Require human review. |
 
 - **Safety Rules During Fallback:**
   - **R2:** Detected suspected fraud must retain high urgency and be assigned to the fraud team.
@@ -107,7 +112,7 @@ flowchart LR
 
 - **Final Validation:** Every fallback record must pass through field extraction, business rules, output validation and sensitive data masking before storage.
 
-- **Performance:** A global processing-time budget will be enforced to meet the requirement of processing 220 complaints in less than 10 minutes.
+- **Performance:** The system aims to process 220 complaints in less than 10 minutes. Total batch execution time will be measured to verify this requirement.
 
 This strategy aims to ensure that individual failures do not interrupt the entire pipeline while maintaining reliability, security and service availability.
 
@@ -124,10 +129,10 @@ The system will monitor classification quality, operational performance, reliabi
 | Fraud Recall | Detect missed suspected fraud complaints. |
 | Macro F1 (English and Darija) | Evaluate classification quality separately for both languages. |
 | Urgency Accuracy | Verify that complaints receive the correct priority. |
-| Human-Review Rate | Monitor human-review workload and uncertain predictions. |
+| Human-Review Rate | Monitor human-review workload separately for English and Darija. |
 | Latency (p50/p95) | Monitor processing speed and identify delays. |
 | Error and Fallback Rate | Detect model and system failures. |
-| Confidence Distribution | Identify changes in model confidence. |
+| Confidence Distribution | Detect changes in prediction confidence separately for both languages. |
 | Category and Language Distribution | Detect changes in complaint patterns and language usage. |
 | Masking Violations | Detect sensitive information leaks. |
 | Cost per 1,000 Complaints | Monitor computational efficiency. |
