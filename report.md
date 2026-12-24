@@ -221,3 +221,11 @@ Metrics, masked predictions, error records and regression outcomes are generated
 
 The local supervised classifier provides substantial improvements over the keyword baseline while staying within the overall human-review target and development-set runtime requirement. The updated pipeline includes the required guardrails, field extraction, timeout/fallback and evaluation suite. Fraud detection remains the most important area for improvement; successful trap checks do not imply perfect classification or complete production safety.
 
+## AI Assistance
+
+ChatGPT and Gemini were used to assist with system design,
+data exploration, code implementation, debugging, evaluation,
+and documentation.
+
+All final results were reviewed and verified by the team.
+The trap complaints were written by the team members.
