@@ -164,14 +164,14 @@ The model caught 42 of 47 fraud cases and produced four false fraud alerts. The 
 | R2 violations | 0 |
 | Fallbacks | 0 |
 | Human review | 117/601 (19.47%) |
-| Model startup | 2.43 s |
-| Total runtime (601 complaints) | 8.77 s |
-| Latency p50 | 9.42 ms |
-| Latency p95 | 18.38 ms |
-| Estimated time for 220 complaints | 4.75 s |
+| Model startup | 1.41 s |
+| Total runtime (601 complaints) | 3.16 s |
+| Latency p50 | 2.83 ms |
+| Latency p95 | 3.17 ms |
+| Estimated time for 220 complaints | 2.05 s |
 | External API cost / 1,000 complaints | $0.00 (electricity and hardware excluded) |
 
-These measurements come from a local run of the updated pipeline using the previously trained TF-IDF model. Runtime depends on the machine and is not a measured production routing delay. During a separate MacBook CLI run, the pipeline processed all 601 complaints in 5.64 seconds (p50 = 5.20 ms, p95 = 6.74 ms). The hidden test set was not available for evaluation.
+These measurements come from the latest evaluation recorded in `results/eval_report.json` after the Python 3.12 rerun. Runtime depends on the machine and does not establish production routing delay. The hidden test set was not available for evaluation.
 
 ### Regression tests and evaluation checkpoint
 
@@ -221,5 +221,5 @@ Keep virtual environments, generated models, Python caches and local system file
 - Local execution avoids external inference API fees and reduces exposure to external providers; hardware and electricity are not included in the reported API cost.
 - Production monitoring, a live human-review queue and the two-minute fraud routing target have not been tested in deployment.
 
-See the final technical [report.md](report.md) for details.
+See the final technical [report.md](report.md) for details, including AI assistance disclosure. Keep the original dataset licence and attribution in [data/README.md](data/README.md).
 
