@@ -10,7 +10,7 @@
 
 The NoorPay project implements an automated complaint triage system for English and Moroccan Darija. It classifies complaints, assigns urgency and a support team, extracts information and decides whether human review is necessary.
 
-The local TF-IDF and Logistic Regression model improves fraud recall from 85.11% to 89.36% and category Macro F1 from 74.80% to 93.87% compared with the keyword baseline. The updated integrated pipeline processed all 601 development complaints in 3.16 seconds in our local evaluation, without invalid records or crashes. All ten supplied traps passed their expected checks. Two real classification failures remain unresolved and are documented in the regression suite.
+The local TF-IDF and Logistic Regression model improves fraud recall from 85.11% to 89.36% and category Macro F1 from 74.80% to 93.87% compared with the keyword baseline. The updated integrated pipeline processed all 601 development complaints in 2.78 seconds in our local evaluation, without invalid records or crashes. All ten supplied traps passed their expected checks. Two real classification failures remain unresolved and are documented in the regression suite.
 
 ## 2. Design versus implementation
 
@@ -128,7 +128,7 @@ Results from the latest `evaluate.py` run recorded in `results/eval_report.json`
 | R2 violations | 0 |
 | Fallbacks | 0 |
 | Human review | 117/601 (19.47%) |
-|| Model startup | 1.04 s |
+| Model startup | 1.04 s |
 | Total runtime (601 complaints) | 2.78 s |
 | Latency p50 | 2.80 ms |
 | Latency p95 | 3.29 ms |
