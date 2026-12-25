@@ -28,7 +28,7 @@ The 77 original intents map to six categories:
 | `suspected_fraud` | fraud |
 | `other` | general |
 
-Urgency has three levels: high, normal and low. The pipeline receives only `id` and `text`; labeled fields are used for training or evaluation only. Darija accounts for 22.8% of training complaints and 50.1% of development complaints. See [data.md](data.md) for the exploration and doubtful labels.
+Urgency has three levels: high, normal and low. The pipeline receives only `id` and `text`; labeled fields are used for training or evaluation only. Darija accounts for 22.8% of training complaints and 50.1% of development complaints. See [data.md](docs/data.md) for the exploration and doubtful labels.
 
 ## Methods
 
@@ -78,7 +78,7 @@ If your virtual environment is already activated and uses Python 3.12, just inst
 ### 1. Train the model
 
 ```bash
-python classifier.py train
+python -m src.classifier train
 ```
 
 This creates `models/noorpay_classifier.joblib` locally. Retrain after changing package versions to avoid incompatible model artifacts.
@@ -107,10 +107,10 @@ python evaluate.py --regression
 ### 4. Generate comparison charts (optional)
 
 ```bash
-python baseline_keywords.py
-python plot_evaluation.py
-python classifier.py evaluate
-python plot_ml_comparison.py
+python -m src.baseline_keywords
+python -m scripts.plot_evaluation
+python -m src.classifier evaluate
+python -m scripts.plot_ml_comparison
 ```
 
 The charts are saved as PNG files in `figures/`.
@@ -181,23 +181,28 @@ These measurements come from the latest evaluation recorded in `results/eval_rep
 | 2 real development failures | 2 XFAIL (known unresolved) |
 | New unexpected test failures | 0 |
 
-The ten traps cover R1–R5, including the fraud override within the injection tests. The two XFAIL cases remain incorrect and are not counted as passes. Strict mode (`python evaluate.py --regression --strict-regression`) returns a nonzero exit status until both are corrected. See [eval.md](eval.md) for the 20 real errors, failure groups, code-based R5 evaluator and regression tests.
+The ten traps cover R1–R5, including the fraud override within the injection tests. The two XFAIL cases remain incorrect and are not counted as passes. Strict mode (`python evaluate.py --regression --strict-regression`) returns a nonzero exit status until both are corrected. See [eval.md](docs/eval.md) for the 20 real errors, failure groups, code-based R5 evaluator and regression tests.
 
 ## Project structure
 
 | File or directory | Purpose |
 |---|---|
-| [design.md](design.md) | System design and architecture |
-| [data.md](data.md) | Data exploration and findings |
+| [design.md](docs/design.md) | System design and architecture |
+| [data.md](docs/data.md) | Data exploration and findings |
 | `data/` | Original dataset and taxonomy |
+| `notebooks/` | Data exploration notebook |
+| `figures/` | Evaluation charts |
+| `results/` | Predictions and evaluation results |
+| `.github/workflows/regression.yml` | Automated regression testing |
 | `traps.jsonl` | Trap complaints and expected outputs |
-| `baseline_keywords.py` | Rule-based classifier |
-| `classifier.py` | Supervised classifier and training |
+| `src/baseline_keywords.py` | Rule-based classifier |
+| `src/classifier.py` | Supervised classifier and training |
 | `triage.py` | Integrated complaint pipeline |
 | `evaluate.py` | Evaluation and regression tests |
-| `plot_evaluation.py`, `plot_ml_comparison.py` | Visualizations |
-| [eval.md](eval.md) | Checkpoint 6 evaluation |
-| [report.md](report.md) | Design comparison, results and limitations |
+| `scripts/plot_evaluation.py` | Baseline visualization |
+| `scripts/plot_ml_comparison.py` | ML comparison visualization |
+| [eval.md](docs/eval.md) | Checkpoint 6 evaluation |
+| [report.md](docs/report.md) | Design comparison, results and limitations |
 | `requirements.txt` | Python dependencies |
 
 ### Generated outputs
@@ -221,5 +226,5 @@ Keep virtual environments, generated models, Python caches and local system file
 - Local execution avoids external inference API fees and reduces exposure to external providers; hardware and electricity are not included in the reported API cost.
 - Production monitoring, a live human-review queue and the two-minute fraud routing target have not been tested in deployment.
 
-See the final technical [report.md](report.md) for details, including AI assistance disclosure. Keep the original dataset licence and attribution in [data/README.md](data/README.md).
+See the final technical [report.md](docs/report.md) for details, including AI assistance disclosure. Keep the original dataset licence and attribution in [data/README.md](data/README.md).
 

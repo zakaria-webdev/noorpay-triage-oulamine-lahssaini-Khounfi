@@ -116,7 +116,7 @@
       "intent_accuracy": 0.8372093023255814
     }
   },
-  "ml_batch_seconds": 0.05049483400216559,
+  "ml_batch_seconds": 0.04934258399589453,
   "fraud_threshold": 0.28,
   "review_threshold": 0.7742105657194351
 }

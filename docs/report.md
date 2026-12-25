@@ -209,7 +209,7 @@ Use the tested Python 3.12 dependency versions in `requirements.txt` and train t
 
 ```bash
 python -m pip install -r requirements.txt
-python classifier.py train
+python -m src.classifier train
 python triage.py data/dev.jsonl
 python evaluate.py
 python evaluate.py --regression

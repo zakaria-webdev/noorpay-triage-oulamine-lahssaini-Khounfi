@@ -1,8 +1,8 @@
 """Visualize the NoorPay keyword baseline on dev.jsonl.
 
 Run:
-    python plot_evaluation.py
-    python plot_evaluation.py --show
+    python -m scripts.plot_evaluation
+    python -m scripts.plot_evaluation --show
 
 Requires pandas, matplotlib and baseline_keywords.py.
 """
@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 import pandas as pd
 
-from baseline_keywords import CATEGORIES, predict, report
+from src.baseline_keywords import CATEGORIES, predict, report
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "figures"
 FRAUD = "suspected_fraud"
 BLUE, TEAL, ORANGE = "#25577B", "#08796E", "#BD5026"

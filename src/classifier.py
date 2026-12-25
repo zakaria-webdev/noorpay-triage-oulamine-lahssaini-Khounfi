@@ -1,8 +1,8 @@
 """NoorPay Checkpoint 3: local supervised intent classifier.
 
-Train:    python classifier.py train
-Compare:  python classifier.py evaluate
-Optional: python classifier.py train --backend embeddings
+Train:    python -m src.classifier train
+Compare:  python -m src.classifier evaluate
+Optional: python -m src.classifier train --backend embeddings
 
 The model predicts one of the 77 intents, then uses the supplied taxonomy
 mapping to determine category, urgency and team. Only text is a feature.
@@ -26,7 +26,7 @@ from sklearn.multiclass import OneVsRestClassifier
 from sklearn.pipeline import FeatureUnion
 from threadpoolctl import threadpool_limits
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 MODEL = ROOT / "models" / "noorpay_classifier.joblib"
 FRAUD = "suspected_fraud"
@@ -348,7 +348,7 @@ def measure(df, predictions):
 
 
 def evaluate(path=MODEL):
-    from baseline_keywords import predict as keyword_predict
+    from src.baseline_keywords import predict as keyword_predict
 
     df = pd.read_json(DATA / "dev.jsonl", lines=True)
     inputs = df[["id", "text"]]

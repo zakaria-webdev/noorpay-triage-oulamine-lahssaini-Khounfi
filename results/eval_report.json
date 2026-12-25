@@ -30,11 +30,11 @@
     "crashes": 0,
     "r2_violations": 0,
     "fallback_rate": 0.0,
-    "latency_p50_ms": 2.8296660020714626,
-    "latency_p95_ms": 3.1661660032114014,
-    "model_startup_s": 1.4076845419986057,
-    "total_time_s": 3.156395167003211,
-    "estimated_220_complaints_s": 2.047811559471173,
+    "latency_p50_ms": 2.802542003337294,
+    "latency_p95_ms": 3.2872089941520244,
+    "model_startup_s": 1.0382053749926854,
+    "total_time_s": 2.782779417000711,
+    "estimated_220_complaints_s": 1.6768181690721624,
     "sla_under_10min_pass": true,
     "dev_under_10min_pass": true,
     "classification_errors": 54,
@@ -234,7 +234,7 @@
         "invalid_predictions": 0
       }
     },
-    "batch_seconds": 0.031178167002508417,
+    "batch_seconds": 0.03198150001117028,
     "scope": "Standalone keyword classifier on dev.jsonl; not full-pipeline latency."
   },
   "traps": {

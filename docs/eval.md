@@ -124,7 +124,7 @@ Strict mode currently exits with status 1 because the two real classification fa
 ## Reproduce the evaluation
 
 ```bash
-python classifier.py train
+python -m src.classifier train
 python evaluate.py
 python evaluate.py --regression
 ```

@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import baseline_keywords
+import src.baseline_keywords as baseline_keywords
 from triage import (
     TEAM_ROUTING,
     close_model_worker,

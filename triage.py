@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 import pandas as pd
-import baseline_keywords
+import src.baseline_keywords as baseline_keywords
 
 # ---------------------------------------------------------------------------
 # Configuration & Routing Table (from taxonomy.md)
@@ -56,7 +56,7 @@ def _get_classifier():
     """Load the local ML classifier once and reuse it across all complaints."""
     global _ML_CLASSIFIER
     if _ML_CLASSIFIER is None:
-        from classifier import ComplaintClassifier
+        from src.classifier import ComplaintClassifier
 
         _ML_CLASSIFIER = ComplaintClassifier()
     return _ML_CLASSIFIER

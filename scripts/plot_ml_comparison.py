@@ -1,8 +1,8 @@
 """Compare the two methods on dev.jsonl using the saved evaluation results.
 
 Run:
-    python classifier.py evaluate
-    python plot_ml_comparison.py
+    python -m src.classifier evaluate
+    python -m scripts.plot_ml_comparison
 """
 
 import json
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "figures"
 OUTPUT.mkdir(exist_ok=True)
 RESULTS = json.loads((ROOT / "results" / "ml_comparison.json").read_text())
