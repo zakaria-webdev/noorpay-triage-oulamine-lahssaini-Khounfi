@@ -2,7 +2,7 @@
 
 Master 1 AICE · AI System Design · FST Marrakech
 
-**Team:** Zakaria Oulamine, Hamza Lahssaini, Said Khounfi
+**Team:** Zakaria Oulamine, Hamza Lahssaini, Saad Khounfi
 
 ## Overview
 
