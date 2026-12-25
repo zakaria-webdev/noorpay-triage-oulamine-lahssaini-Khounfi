@@ -128,11 +128,11 @@ Results from the latest `evaluate.py` run recorded in `results/eval_report.json`
 | R2 violations | 0 |
 | Fallbacks | 0 |
 | Human review | 117/601 (19.47%) |
-| Model startup | 1.41 s |
-| Total runtime (601 complaints) | 3.16 s |
-| Latency p50 | 2.83 ms |
-| Latency p95 | 3.17 ms |
-| Estimated time for 220 complaints | 2.05 s |
+|| Model startup | 1.04 s |
+| Total runtime (601 complaints) | 2.78 s |
+| Latency p50 | 2.80 ms |
+| Latency p95 | 3.29 ms |
+| Estimated time for 220 complaints | 1.68 s |
 | External API cost / 1,000 complaints | $0.00 (electricity and hardware excluded) |
 
 The 601-record development batch meets the ten-minute requirement. The 220-record estimate is a projection based on startup plus average measured processing time, not a measured hidden-test result.

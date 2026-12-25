@@ -164,11 +164,11 @@ The model caught 42 of 47 fraud cases and produced four false fraud alerts. The 
 | R2 violations | 0 |
 | Fallbacks | 0 |
 | Human review | 117/601 (19.47%) |
-| Model startup | 1.41 s |
-| Total runtime (601 complaints) | 3.16 s |
-| Latency p50 | 2.83 ms |
-| Latency p95 | 3.17 ms |
-| Estimated time for 220 complaints | 2.05 s |
+| Model startup | 1.04 s |
+| Total runtime (601 complaints) | 2.78 s |
+| Latency p50 | 2.80 ms |
+| Latency p95 | 3.29 ms |
+| Estimated time for 220 complaints | 1.68 s |
 | External API cost / 1,000 complaints | $0.00 (electricity and hardware excluded) |
 
 These measurements come from the latest evaluation recorded in `results/eval_report.json` after the Python 3.12 rerun. Runtime depends on the machine and does not establish production routing delay. The hidden test set was not available for evaluation.
