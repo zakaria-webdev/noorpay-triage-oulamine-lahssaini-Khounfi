@@ -4,8 +4,8 @@ Ordered bilingual regex rules with urgency based on taxonomy.md.
 Confidence is a rule strength heuristic, not a calibrated probability.
 
 Usage:
-    python baseline_keywords.py                 # measures on dev.jsonl
-    python baseline_keywords.py --split train   # sanity check on the data used to write the rules
+    python -m src.baseline_keywords                 # measures on dev.jsonl
+    python -m src.baseline_keywords --split train   # sanity check on the data used to write the rules
 """
 
 import argparse
